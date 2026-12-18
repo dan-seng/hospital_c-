@@ -1,0 +1,111 @@
+@page
+@model HospitalMS.Pages.Appointments.IndexModel
+@{
+    ViewData["Title"] = "Appointments";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Clinical</span>
+        <h1 class="hms-page-title">Appointments</h1>
+        <p class="hms-page-subtitle">Schedule and track patient visits across doctors and departments.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>
+            <span>Schedule appointment</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search patient or doctor" />
+                </div>
+            </div>
+            <div class="col-12 col-md-auto">
+                <select name="Status" class="form-select">
+                    <option value="">All statuses</option>
+                    <option value="Scheduled" selected="@(Model.Status == "Scheduled")">Scheduled</option>
+                    <option value="Completed" selected="@(Model.Status == "Completed")">Completed</option>
+                    <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Filter</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 260px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Appointments.Any())
+            {
+                <tr>
+                    <td colspan="6">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-calendar3"></i></div>
+                            <div class="hms-empty-title">No appointments found</div>
+                            <p class="hms-empty-text">Try a different filter or schedule a new appointment.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var a in Model.Appointments)
+            {
+                var badgeClass = a.Status switch
+                {
+                    "Completed" => "bg-success",
+                    "Cancelled" => "bg-secondary",
+                    _ => "bg-primary"
+                };
+                <tr>
+                    <td>
+                        <div class="fw-semibold">@a.AppointmentDate.ToString("MMM d, yyyy")</div>
+                        <div class="text-muted small">@a.AppointmentDate.ToString("h:mm tt")</div>
+                    </td>
+                    <td>@a.Patient?.FullName</td>
+                    <td>@a.Doctor?.FullName</td>
+                    <td class="text-muted">@(string.IsNullOrWhiteSpace(a.Reason) ? "-" : a.Reason)</td>
+                    <td><span class="badge @badgeClass badge-status">@a.Status</span></td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
+                            <a asp-page="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            @if (a.Status == "Scheduled")
+                            {
+                                <form method="post" asp-page-handler="Cancel" asp-route-id="@a.Id" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Cancel</button>
+                                </form>
+                            }
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@a.Id" class="d-inline" onsubmit="return confirm('Delete this appointment?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.Appointments.Count appointment@(Model.Appointments.Count == 1 ? "" : "s")
+    </div>
+</div>

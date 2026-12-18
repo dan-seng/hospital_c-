@@ -1,0 +1,197 @@
+@page
+@model HospitalMS.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Finance</span>
+        <h1 class="hms-page-title">Reports</h1>
+        <p class="hms-page-subtitle">A consolidated summary of patients, appointments, admissions, and billing.</p>
+    </div>
+    <div class="hms-page-actions hms-no-print">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+            <i class="bi bi-printer"></i>
+            <span>Print report</span>
+        </button>
+    </div>
+</div>
+
+<div class="hms-dashboard-grid mb-4">
+    <div class="card hms-stat-card">
+        <div class="card-body">
+            <span class="hms-stat-label">Total patients</span>
+            <div class="hms-stat-value">@Model.Patients.Count</div>
+            <div class="hms-stat-meta"><i class="bi bi-people"></i><span>Registered records</span></div>
+        </div>
+    </div>
+    <div class="card hms-stat-card">
+        <div class="card-body">
+            <span class="hms-stat-label">Appointments</span>
+            <div class="hms-stat-value">@Model.Appointments.Count</div>
+            <div class="hms-stat-meta"><i class="bi bi-calendar3"></i><span>All appointment records</span></div>
+        </div>
+    </div>
+    <div class="card hms-stat-card">
+        <div class="card-body">
+            <span class="hms-stat-label">Admissions</span>
+            <div class="hms-stat-value">@Model.Admissions.Count(a => a.Status == "Admitted") <span class="fs-6 fw-medium text-muted">/ @Model.Admissions.Count</span></div>
+            <div class="hms-stat-meta"><i class="bi bi-door-open"></i><span>Active / total admissions</span></div>
+        </div>
+    </div>
+    <div class="card hms-stat-card">
+        <div class="card-body">
+            <span class="hms-stat-label">Total collected</span>
+            <div class="hms-stat-value is-currency" style="color:#2f7a57;">@Model.TotalPaid.ToString("C")</div>
+            <div class="hms-stat-meta"><i class="bi bi-cash-stack"></i><span>Payments received</span></div>
+        </div>
+    </div>
+    <div class="card hms-stat-card">
+        <div class="card-body">
+            <span class="hms-stat-label">Outstanding balance</span>
+            <div class="hms-stat-value is-currency" style="color:#b45757;">@Model.TotalOutstanding.ToString("C")</div>
+            <div class="hms-stat-meta"><i class="bi bi-exclamation-circle"></i><span>Unpaid amount</span></div>
+        </div>
+    </div>
+    <div class="card hms-stat-card">
+        <div class="card-body">
+            <span class="hms-stat-label">Total billed</span>
+            <div class="hms-stat-value is-currency">@Model.TotalBilled.ToString("C")</div>
+            <div class="hms-stat-meta"><i class="bi bi-receipt"></i><span>All charges recorded</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-table-card mb-4">
+    <div class="hms-panel-header">
+        <div>
+            <h2 class="hms-panel-title">Patients summary</h2>
+            <p class="hms-panel-subtitle">Registered patient records.</p>
+        </div>
+    </div>
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Name</th><th>Gender</th><th>Date of Birth</th><th>Phone</th><th>Blood Group</th></tr></thead>
+            <tbody>
+            @if (!Model.Patients.Any())
+            {
+                <tr><td colspan="5" class="text-muted p-4">No patient records.</td></tr>
+            }
+            @foreach (var p in Model.Patients)
+            {
+                <tr>
+                    <td class="fw-semibold">@p.FullName</td>
+                    <td>@p.Gender</td>
+                    <td class="text-muted">@p.DateOfBirth.ToString("MMM d, yyyy")</td>
+                    <td>@p.Phone</td>
+                    <td>@(p.BloodGroup ?? "-")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hms-table-card mb-4">
+    <div class="hms-panel-header">
+        <div>
+            <h2 class="hms-panel-title">Appointments summary</h2>
+            <p class="hms-panel-subtitle">Recent and upcoming appointment records.</p>
+        </div>
+    </div>
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Reason</th></tr></thead>
+            <tbody>
+            @if (!Model.Appointments.Any())
+            {
+                <tr><td colspan="5" class="text-muted p-4">No appointment records.</td></tr>
+            }
+            @foreach (var a in Model.Appointments)
+            {
+                var badgeClass = a.Status switch { "Completed" => "bg-success", "Cancelled" => "bg-secondary", _ => "bg-primary" };
+                <tr>
+                    <td class="text-muted">@a.AppointmentDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td class="fw-semibold">@a.Patient?.FullName</td>
+                    <td>@a.Doctor?.FullName</td>
+                    <td><span class="badge @badgeClass badge-status">@a.Status</span></td>
+                    <td class="text-muted">@(a.Reason ?? "-")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hms-table-card mb-4">
+    <div class="hms-panel-header">
+        <div>
+            <h2 class="hms-panel-title">Admissions summary</h2>
+            <p class="hms-panel-subtitle">Ward admissions and discharge status.</p>
+        </div>
+    </div>
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Patient</th><th>Ward / Room</th><th>Admitted</th><th>Discharged</th><th>Status</th></tr></thead>
+            <tbody>
+            @if (!Model.Admissions.Any())
+            {
+                <tr><td colspan="5" class="text-muted p-4">No admission records.</td></tr>
+            }
+            @foreach (var ad in Model.Admissions)
+            {
+                <tr>
+                    <td class="fw-semibold">@ad.Patient?.FullName</td>
+                    <td>@ad.WardRoom</td>
+                    <td class="text-muted">@ad.AdmissionDate.ToString("MMM d, yyyy")</td>
+                    <td class="text-muted">@(ad.DischargeDate?.ToString("MMM d, yyyy") ?? "-")</td>
+                    <td><span class="badge @(ad.Status == "Admitted" ? "bg-warning" : "bg-success") badge-status">@ad.Status</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-panel-header">
+        <div>
+            <h2 class="hms-panel-title">Billing summary</h2>
+            <p class="hms-panel-subtitle">Charges, payments, and balances.</p>
+        </div>
+    </div>
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Date</th><th>Patient</th><th>Service</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Status</th></tr></thead>
+            <tbody>
+            @if (!Model.Payments.Any())
+            {
+                <tr><td colspan="7" class="text-muted p-4">No billing records.</td></tr>
+            }
+            @foreach (var pay in Model.Payments)
+            {
+                var badge = pay.Status switch { "Paid" => "bg-success", "Partial" => "bg-warning", _ => "bg-danger" };
+                <tr>
+                    <td class="text-muted">@pay.PaymentDate.ToString("MMM d, yyyy")</td>
+                    <td class="fw-semibold">@pay.Patient?.FullName</td>
+                    <td>@pay.ServiceDescription</td>
+                    <td class="text-end">@pay.TotalAmount.ToString("C")</td>
+                    <td class="text-end text-muted">@pay.AmountPaid.ToString("C")</td>
+                    <td class="text-end fw-semibold">@pay.Balance.ToString("C")</td>
+                    <td><span class="badge @badge badge-status">@pay.Status</span></td>
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+                <tr style="background:#f7f9fb;">
+                    <td colspan="3" class="fw-semibold">Totals</td>
+                    <td class="text-end fw-semibold">@Model.TotalBilled.ToString("C")</td>
+                    <td class="text-end fw-semibold">@Model.TotalPaid.ToString("C")</td>
+                    <td class="text-end fw-semibold" style="color:#b45757;">@Model.TotalOutstanding.ToString("C")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,59 @@
+@page
+@model HospitalMS.Pages.Departments.CreateModel
+@{
+    ViewData["Title"] = "Add Department";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Organization</span>
+        <h1 class="hms-page-title">Add department</h1>
+        <p class="hms-page-subtitle">Create a new clinical unit or administrative department.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            <span>Back to departments</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-form-card">
+    <div class="card-body">
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Department.Name" class="form-label"></label>
+                    <input asp-for="Department.Name" class="form-control" placeholder="e.g. Emergency Medicine" autofocus />
+                    <span asp-validation-for="Department.Name" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Department.Location" class="form-label"></label>
+                    <input asp-for="Department.Location" class="form-control" placeholder="e.g. Block A, Ground Floor" />
+                    <span asp-validation-for="Department.Location" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Department.Description" class="form-label"></label>
+                    <textarea asp-for="Department.Description" class="form-control" rows="3" placeholder="Brief summary of clinical services or scope"></textarea>
+                    <span asp-validation-for="Department.Description" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="hms-form-actions mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i>
+                    <span>Save department</span>
+                </button>
+                <a asp-page="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

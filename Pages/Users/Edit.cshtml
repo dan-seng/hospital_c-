@@ -1,0 +1,79 @@
+@page "{id:int}"
+@model HospitalMS.Pages.Users.EditModel
+@{
+    ViewData["Title"] = "Edit User";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Organization</span>
+        <h1 class="hms-page-title">Edit user</h1>
+        <p class="hms-page-subtitle">Update role, department assignment, or reset password.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            <span>Back to users</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-form-card">
+    <div class="card-body">
+        <form method="post">
+            <input type="hidden" asp-for="Input.Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Input.FullName" class="form-label"></label>
+                    <input asp-for="Input.FullName" class="form-control" />
+                    <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Input.Username" class="form-label"></label>
+                    <input asp-for="Input.Username" class="form-control" />
+                    <span asp-validation-for="Input.Username" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Input.Role" class="form-label"></label>
+                    <select asp-for="Input.Role" class="form-select">
+                        @foreach (var role in CreateModel.RoleList)
+                        {
+                            <option value="@role">@role</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Input.Role" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Input.DepartmentId" class="form-label"></label>
+                    <select asp-for="Input.DepartmentId" asp-items="Model.DepartmentOptions" class="form-select">
+                        <option value="">All / Administration</option>
+                    </select>
+                    <span asp-validation-for="Input.DepartmentId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Input.NewPassword" class="form-label"></label>
+                    <input asp-for="Input.NewPassword" class="form-control" placeholder="Leave blank to keep current password" autocomplete="new-password" />
+                    <span asp-validation-for="Input.NewPassword" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="hms-form-actions mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i>
+                    <span>Save changes</span>
+                </button>
+                <a asp-page="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

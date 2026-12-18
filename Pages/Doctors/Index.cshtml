@@ -1,0 +1,103 @@
+@page
+@model HospitalMS.Pages.Doctors.IndexModel
+@{
+    ViewData["Title"] = "Doctors";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Organization</span>
+        <h1 class="hms-page-title">Doctors</h1>
+        <p class="hms-page-subtitle">Manage medical staff, specializations, and department assignments.</p>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="hms-page-actions">
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Add doctor</span>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search name or specialization" />
+                </div>
+            </div>
+            <div class="col-12 col-md-auto">
+                <select name="DepartmentId" asp-items="Model.DepartmentOptions" class="form-select">
+                    <option value="">All departments</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Filter</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Specialization</th>
+                    <th>Department</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th class="text-end" style="width: 180px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Doctors.Any())
+            {
+                <tr>
+                    <td colspan="6">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-person-badge"></i></div>
+                            <div class="hms-empty-title">No doctors found</div>
+                            <p class="hms-empty-text">Add a doctor or adjust your filters.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var d in Model.Doctors)
+            {
+                <tr>
+                    <td class="fw-semibold">@d.FullName</td>
+                    <td>@d.Specialization</td>
+                    <td><span class="badge bg-secondary">@(d.Department?.Name ?? "-")</span></td>
+                    <td>@d.Phone</td>
+                    <td class="text-muted">@(d.Email ?? "-")</td>
+                    <td class="text-end">
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
+                                <a asp-page="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline" onsubmit="return confirm('Delete this doctor?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">View only</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.Doctors.Count doctor@(Model.Doctors.Count == 1 ? "" : "s")
+    </div>
+</div>

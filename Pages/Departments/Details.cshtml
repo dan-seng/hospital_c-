@@ -1,0 +1,159 @@
+@page "{id:int}"
+@model HospitalMS.Pages.Departments.DetailsModel
+@{
+    ViewData["Title"] = Model.Department.Name;
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Department</span>
+        <h1 class="hms-page-title">@Model.Department.Name</h1>
+        <p class="hms-page-subtitle">
+            @(string.IsNullOrWhiteSpace(Model.Department.Description) ? "Department overview, assigned users, doctors, and schedule." : Model.Department.Description)
+        </p>
+    </div>
+    <div class="hms-page-actions">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-page="/Users/Create" asp-route-departmentId="@Model.Department.Id" class="btn btn-outline-primary">
+                <i class="bi bi-person-plus"></i>
+                <span>Add department user</span>
+            </a>
+            <a asp-page="Edit" asp-route-id="@Model.Department.Id" class="btn btn-primary">
+                <i class="bi bi-pencil"></i>
+                <span>Edit department</span>
+            </a>
+        }
+        <a asp-page="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            <span>All departments</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Location</span>
+                        <div class="hms-stat-value" style="font-size: 1.2rem; line-height: 1.3;">
+                            @(string.IsNullOrWhiteSpace(Model.Department.Location) ? "Not specified" : Model.Department.Location)
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon slate"><i class="bi bi-geo-alt"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Assigned users</span>
+                        <div class="hms-stat-value">@Model.DepartmentUsers.Count</div>
+                    </div>
+                    <span class="hms-stat-icon teal"><i class="bi bi-person-gear"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Doctors on unit</span>
+                        <div class="hms-stat-value">@Model.Doctors.Count</div>
+                    </div>
+                    <span class="hms-stat-icon blue"><i class="bi bi-person-badge"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-xl-6">
+        <div class="hms-panel h-100">
+            <div class="hms-panel-header">
+                <div>
+                    <h2 class="hms-panel-title">Department users</h2>
+                    <p class="hms-panel-subtitle">Staff accounts assigned to @Model.Department.Name.</p>
+                </div>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-page="/Users/Create" asp-route-departmentId="@Model.Department.Id" class="btn btn-sm btn-outline-primary">Add user</a>
+                }
+            </div>
+            @if (Model.DepartmentUsers.Any())
+            {
+                <div class="hms-appointment-list">
+                    @foreach (var u in Model.DepartmentUsers)
+                    {
+                        <div class="hms-appointment-item">
+                            <div>
+                                <div class="hms-appointment-name">@u.FullName</div>
+                                <div class="hms-appointment-meta">
+                                    Username: <code>@u.Username</code> &middot; @u.Role
+                                </div>
+                            </div>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-page="/Users/Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Manage</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="hms-empty">
+                    <div class="hms-empty-icon"><i class="bi bi-person-gear"></i></div>
+                    <div class="hms-empty-title">No users assigned</div>
+                    <p class="hms-empty-text">Assign a department head or staff user to this unit.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="hms-panel h-100">
+            <div class="hms-panel-header">
+                <div>
+                    <h2 class="hms-panel-title">Doctors &amp; upcoming visits</h2>
+                    <p class="hms-panel-subtitle">Clinicians assigned to this department.</p>
+                </div>
+                <a asp-page="/Doctors/Index" class="btn btn-sm btn-outline-secondary">All doctors</a>
+            </div>
+            @if (Model.Doctors.Any())
+            {
+                <div class="hms-appointment-list">
+                    @foreach (var doc in Model.Doctors)
+                    {
+                        <div class="hms-appointment-item">
+                            <div>
+                                <div class="hms-appointment-name">@doc.FullName</div>
+                                <div class="hms-appointment-meta">@doc.Specialization &middot; @doc.Phone</div>
+                            </div>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-page="/Doctors/Edit" asp-route-id="@doc.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="hms-empty">
+                    <div class="hms-empty-icon"><i class="bi bi-person-badge"></i></div>
+                    <div class="hms-empty-title">No doctors in department</div>
+                    <p class="hms-empty-text">Doctors assigned to this department will appear here.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,173 @@
+@page
+@model HospitalMS.Pages.Departments.IndexModel
+@{
+    ViewData["Title"] = "Departments";
+    var totalDoctors = Model.Departments.Sum(d => d.Doctors.Count);
+    var totalUsers = Model.Departments.Sum(d => d.Users.Count);
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Organization</span>
+        <h1 class="hms-page-title">Departments</h1>
+        <p class="hms-page-subtitle">Organize hospital units, physical locations, doctors, and department access.</p>
+    </div>
+    <div class="hms-page-actions">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-page="/Users/Index" class="btn btn-outline-secondary">
+                <i class="bi bi-person-gear"></i>
+                <span>Manage users</span>
+            </a>
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Add department</span>
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card hms-stat-card">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="hms-stat-label mb-1">Active units</span>
+                        <div class="hms-stat-value mb-0" style="font-size: 1.6rem;">@Model.Departments.Count</div>
+                    </div>
+                    <span class="hms-stat-icon teal"><i class="bi bi-building"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card hms-stat-card">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="hms-stat-label mb-1">Assigned doctors</span>
+                        <div class="hms-stat-value mb-0" style="font-size: 1.6rem;">@totalDoctors</div>
+                    </div>
+                    <span class="hms-stat-icon blue"><i class="bi bi-person-badge"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card hms-stat-card">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="hms-stat-label mb-1">Department users</span>
+                        <div class="hms-stat-value mb-0" style="font-size: 1.6rem;">@totalUsers</div>
+                    </div>
+                    <span class="hms-stat-icon slate"><i class="bi bi-people"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search name, location, or description" />
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Search</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Location</th>
+                    <th>Doctors</th>
+                    <th>Users</th>
+                    <th class="text-end" style="width: 240px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Departments.Any())
+            {
+                <tr>
+                    <td colspan="5">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-building"></i></div>
+                            <div class="hms-empty-title">No departments found</div>
+                            <p class="hms-empty-text">Add a department to organize doctors and services.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var d in Model.Departments)
+            {
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="hms-stat-icon teal" style="width: 36px; height: 36px; font-size: 0.95rem; border-radius: 10px;">
+                                <i class="bi bi-building"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <a asp-page="Details" asp-route-id="@d.Id" class="fw-semibold text-decoration-none d-block" style="color: var(--hms-text);">
+                                    @d.Name
+                                </a>
+                                @if (!string.IsNullOrWhiteSpace(d.Description))
+                                {
+                                    <span class="text-muted small d-block text-truncate" style="max-width: 340px;">@d.Description</span>
+                                }
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(d.Location))
+                        {
+                            <span class="text-muted small">
+                                <i class="bi bi-geo-alt me-1"></i>@d.Location
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge bg-primary">@d.Doctors.Count doctor@(d.Doctors.Count == 1 ? "" : "s")</span>
+                    </td>
+                    <td>
+                        <span class="badge @(d.Users.Count > 0 ? "bg-success" : "bg-secondary")">
+                            @d.Users.Count user@(d.Users.Count == 1 ? "" : "s")
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-inline-flex gap-2 align-items-center justify-content-end">
+                            <a asp-page="Details" asp-route-id="@d.Id" class="btn btn-sm btn-outline-secondary">Details</a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-page="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline" onsubmit="return confirm('Delete department @d.Name?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.Departments.Count department@(Model.Departments.Count == 1 ? "" : "s")
+    </div>
+</div>

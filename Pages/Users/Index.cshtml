@@ -1,0 +1,119 @@
+@page
+@model HospitalMS.Pages.Users.IndexModel
+@{
+    ViewData["Title"] = "Users & Access";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Organization</span>
+        <h1 class="hms-page-title">Users &amp; department access</h1>
+        <p class="hms-page-subtitle">Manage staff accounts, roles, and department assignments across the hospital.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Create" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i>
+            <span>Add user</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search name, username, or role" />
+                </div>
+            </div>
+            <div class="col-12 col-md-auto">
+                <select asp-for="DepartmentId" asp-items="Model.DepartmentOptions" class="form-select">
+                    <option value="">All departments</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Filter</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th class="text-end" style="width: 180px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Users.Any())
+            {
+                <tr>
+                    <td colspan="5">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-person-gear"></i></div>
+                            <div class="hms-empty-title">No users found</div>
+                            <p class="hms-empty-text">Try adjusting your search or add a new department user.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var u in Model.Users)
+            {
+                var roleBadge = u.Role switch
+                {
+                    "Admin" => "bg-primary",
+                    "Department Head" => "bg-success",
+                    "Lab Supervisor" => "bg-info",
+                    _ => "bg-secondary"
+                };
+                var isCurrent = string.Equals(u.Username, User.Identity?.Name, StringComparison.OrdinalIgnoreCase);
+                <tr>
+                    <td class="fw-semibold">
+                        @u.FullName
+                        @if (isCurrent)
+                        {
+                            <span class="badge bg-info ms-1">You</span>
+                        }
+                    </td>
+                    <td class="text-muted"><code>@u.Username</code></td>
+                    <td><span class="badge @roleBadge badge-status">@u.Role</span></td>
+                    <td>
+                        @if (u.Department is not null)
+                        {
+                            <a asp-page="/Departments/Details" asp-route-id="@u.DepartmentId" class="text-decoration-none fw-medium">
+                                @u.Department.Name
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">All / Administration</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
+                            <a asp-page="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            @if (!isCurrent)
+                            {
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@u.Id" class="d-inline" onsubmit="return confirm('Delete user @u.Username?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.Users.Count user@(Model.Users.Count == 1 ? "" : "s")
+    </div>
+</div>

@@ -1,0 +1,81 @@
+@page "{id:int}"
+@model HospitalMS.Pages.LabTests.EditModel
+@{
+    ViewData["Title"] = "Process Lab Test";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Laboratory</span>
+        <h1 class="hms-page-title">Process lab test</h1>
+        <p class="hms-page-subtitle">Patient: <strong>@Model.PatientName</strong> &middot; Requested by @Model.DoctorName</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            <span>Back to lab tests</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-form-card">
+    <div class="card-body">
+        <form method="post">
+            <input type="hidden" asp-for="LabTest.Id" />
+            <input type="hidden" asp-for="LabTest.PatientId" />
+            <input type="hidden" asp-for="LabTest.RequestedByDoctorId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="LabTest.TestName" class="form-label"></label>
+                    <input asp-for="LabTest.TestName" class="form-control" />
+                    <span asp-validation-for="LabTest.TestName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="LabTest.Category" class="form-label"></label>
+                    <select asp-for="LabTest.Category" class="form-select">
+                        @foreach (var cat in CreateModel.Categories)
+                        {
+                            <option value="@cat">@cat</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="LabTest.Status" class="form-label"></label>
+                    <select asp-for="LabTest.Status" class="form-select">
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="LabTest.ResultSummary" class="form-label"></label>
+                    <textarea asp-for="LabTest.ResultSummary" class="form-control" rows="3" placeholder="Enter quantitative or qualitative lab findings"></textarea>
+                    <span asp-validation-for="LabTest.ResultSummary" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="LabTest.Notes" class="form-label"></label>
+                    <textarea asp-for="LabTest.Notes" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="LabTest.Notes" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="hms-form-actions mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i>
+                    <span>Save result</span>
+                </button>
+                <a asp-page="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

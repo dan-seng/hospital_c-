@@ -1,0 +1,98 @@
+@page
+@model HospitalMS.Pages.Patients.IndexModel
+@{
+    ViewData["Title"] = "Patients";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Clinical</span>
+        <h1 class="hms-page-title">Patients</h1>
+        <p class="hms-page-subtitle">Manage patient records, contact details, and registrations.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>
+            <span>Register patient</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search by name or phone" />
+                </div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Search</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Gender</th>
+                    <th>Date of Birth</th>
+                    <th>Phone</th>
+                    <th>Blood Group</th>
+                    <th class="text-end" style="width: 220px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Patients.Any())
+            {
+                <tr>
+                    <td colspan="6">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-people"></i></div>
+                            <div class="hms-empty-title">No patients found</div>
+                            <p class="hms-empty-text">Try adjusting your search or register a new patient.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var p in Model.Patients)
+            {
+                <tr>
+                    <td class="fw-semibold">@p.FullName</td>
+                    <td>@p.Gender</td>
+                    <td class="text-muted">@p.DateOfBirth.ToString("MMM d, yyyy")</td>
+                    <td>@p.Phone</td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(p.BloodGroup))
+                        {
+                            <span class="badge bg-secondary">@p.BloodGroup</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
+                            <a asp-page="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Details</a>
+                            <a asp-page="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="d-inline" onsubmit="return confirm('Delete this patient?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.Patients.Count patient@(Model.Patients.Count == 1 ? "" : "s")
+    </div>
+</div>

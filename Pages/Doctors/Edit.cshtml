@@ -1,0 +1,49 @@
+@page "{id:int}"
+@model HospitalMS.Pages.Doctors.EditModel
+@{
+    ViewData["Title"] = "Edit Doctor";
+}
+
+<h2>Edit Doctor</h2>
+
+<form method="post" class="card p-4 shadow-sm border-0" style="max-width: 580px;">
+    <input type="hidden" asp-for="Doctor.Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="mb-3">
+        <label asp-for="Doctor.FullName" class="form-label"></label>
+        <input asp-for="Doctor.FullName" class="form-control" />
+        <span asp-validation-for="Doctor.FullName" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Doctor.Specialization" class="form-label"></label>
+        <input asp-for="Doctor.Specialization" class="form-control" />
+        <span asp-validation-for="Doctor.Specialization" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Doctor.DepartmentId" class="form-label"></label>
+        <select asp-for="Doctor.DepartmentId" asp-items="Model.DepartmentOptions" class="form-select">
+            <option value="">-- Select Department --</option>
+        </select>
+        <span asp-validation-for="Doctor.DepartmentId" class="text-danger"></span>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="Doctor.Phone" class="form-label"></label>
+            <input asp-for="Doctor.Phone" class="form-control" placeholder="+251 911 000 000" />
+            <span asp-validation-for="Doctor.Phone" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Doctor.Email" class="form-label"></label>
+            <input asp-for="Doctor.Email" class="form-control" placeholder="doctor@hospital.et" />
+            <span asp-validation-for="Doctor.Email" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Update</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

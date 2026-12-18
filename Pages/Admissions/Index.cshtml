@@ -1,0 +1,107 @@
+@page
+@model HospitalMS.Pages.Admissions.IndexModel
+@{
+    ViewData["Title"] = "Admissions";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Clinical</span>
+        <h1 class="hms-page-title">Admissions</h1>
+        <p class="hms-page-subtitle">Track ward occupancy, admissions, and discharges in one place.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>
+            <span>New admission</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search patient or ward" />
+                </div>
+            </div>
+            <div class="col-12 col-md-auto">
+                <select name="Status" class="form-select">
+                    <option value="">All statuses</option>
+                    <option value="Admitted" selected="@(Model.Status == "Admitted")">Admitted</option>
+                    <option value="Discharged" selected="@(Model.Status == "Discharged")">Discharged</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Filter</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Ward / Room</th>
+                    <th>Doctor</th>
+                    <th>Admitted</th>
+                    <th>Discharged</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 260px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Admissions.Any())
+            {
+                <tr>
+                    <td colspan="7">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-door-open"></i></div>
+                            <div class="hms-empty-title">No admissions found</div>
+                            <p class="hms-empty-text">New admissions will appear here once they are recorded.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var ad in Model.Admissions)
+            {
+                <tr>
+                    <td class="fw-semibold">@ad.Patient?.FullName</td>
+                    <td>@ad.WardRoom</td>
+                    <td class="text-muted">@(ad.Doctor?.FullName ?? "-")</td>
+                    <td>@ad.AdmissionDate.ToString("MMM d, yyyy")</td>
+                    <td class="text-muted">@(ad.DischargeDate?.ToString("MMM d, yyyy") ?? "-")</td>
+                    <td>
+                        <span class="badge @(ad.Status == "Admitted" ? "bg-warning" : "bg-success") badge-status">
+                            @ad.Status
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
+                            <a asp-page="Edit" asp-route-id="@ad.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                            @if (ad.Status == "Admitted")
+                            {
+                                <form method="post" asp-page-handler="Discharge" asp-route-id="@ad.Id" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Discharge</button>
+                                </form>
+                            }
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@ad.Id" class="d-inline" onsubmit="return confirm('Delete this admission record?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.Admissions.Count admission@(Model.Admissions.Count == 1 ? "" : "s")
+    </div>
+</div>

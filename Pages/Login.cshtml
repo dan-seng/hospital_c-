@@ -1,0 +1,123 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+    ViewData["HideChrome"] = true;
+}
+
+<div class="card hms-login-card">
+    <div class="row g-0">
+        <div class="col-lg-5 d-none d-lg-flex">
+            <div class="hms-login-brand-panel">
+                <div>
+                    <div class="hms-login-badge">
+                        <i class="bi bi-hospital"></i>
+                        <span>HospitalMS</span>
+                    </div>
+                    <h1>Care coordination, simplified.</h1>
+                    <p class="lead-text">A calm, reliable workspace for managing patients, appointments, admissions, and billing.</p>
+                </div>
+
+                <div class="hms-login-feature-list">
+                    <div class="hms-login-feature">
+                        <span class="hms-login-feature-icon"><i class="bi bi-people"></i></span>
+                        <div class="hms-login-feature-text">
+                            <strong>Patient records</strong>
+                            <span>Keep clinical and contact details organized.</span>
+                        </div>
+                    </div>
+                    <div class="hms-login-feature">
+                        <span class="hms-login-feature-icon"><i class="bi bi-calendar3"></i></span>
+                        <div class="hms-login-feature-text">
+                            <strong>Schedules and admissions</strong>
+                            <span>Coordinate visits and ward activity with clarity.</span>
+                        </div>
+                    </div>
+                    <div class="hms-login-feature">
+                        <span class="hms-login-feature-icon"><i class="bi bi-receipt"></i></span>
+                        <div class="hms-login-feature-text">
+                            <strong>Billing visibility</strong>
+                            <span>Track charges, payments, and balances in ETB.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="hms-login-form-panel">
+                <div class="hms-login-form-wrap">
+                    <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+                        <span class="hms-brand-mark" style="width:34px;height:34px;font-size:0.95rem;"><i class="bi bi-hospital"></i></span>
+                        <span class="fw-bold">HospitalMS</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <span class="hms-page-eyebrow">Staff access</span>
+                        <h2>Welcome back</h2>
+                        <p class="text-muted mb-0" style="font-size: 0.92rem;">Sign in with your authorized credentials to continue.</p>
+                    </div>
+
+                    <form method="post">
+                        <div class="mb-3">
+                            <label asp-for="Input.Username" class="form-label">Username</label>
+                            <div class="hms-input-group">
+                                <span class="hms-input-icon"><i class="bi bi-person"></i></span>
+                                <input asp-for="Input.Username" class="form-control" placeholder="Enter your username" autocomplete="username" autofocus />
+                            </div>
+                            <span asp-validation-for="Input.Username" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Password" class="form-label">Password</label>
+                            <div class="hms-input-group">
+                                <span class="hms-input-icon"><i class="bi bi-lock"></i></span>
+                                <input asp-for="Input.Password" id="loginPassword" type="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" />
+                                <button type="button" class="hms-toggle-btn" id="togglePasswordBtn" aria-label="Show or hide password">
+                                    <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                        {
+                            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mt-3 mb-0" role="alert">
+                                <i class="bi bi-exclamation-circle"></i>
+                                <span>@Model.ErrorMessage</span>
+                            </div>
+                        }
+
+                        <button type="submit" class="btn btn-primary w-100 hms-login-submit mt-4 justify-content-center">
+                            <span>Sign in</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </form>
+
+                    <div class="hms-login-meta">
+                        <span><i class="bi bi-shield-lock me-1"></i>Authorized staff only</span>
+                        <span>HospitalMS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const btn = document.getElementById('togglePasswordBtn');
+            const input = document.getElementById('loginPassword');
+            const icon = document.getElementById('togglePasswordIcon');
+            if (!btn || !input || !icon) return;
+
+            btn.addEventListener('click', function () {
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+        })();
+    </script>
+}

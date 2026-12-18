@@ -1,0 +1,64 @@
+@page "{id:int}"
+@model HospitalMS.Pages.Departments.EditModel
+@{
+    ViewData["Title"] = "Edit Department";
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Organization</span>
+        <h1 class="hms-page-title">Edit department</h1>
+        <p class="hms-page-subtitle">Update department details, location, and description.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Details" asp-route-id="@Model.Department.Id" class="btn btn-outline-secondary">
+            <i class="bi bi-eye"></i>
+            <span>View details</span>
+        </a>
+        <a asp-page="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            <span>Back to departments</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-form-card">
+    <div class="card-body">
+        <form method="post">
+            <input type="hidden" asp-for="Department.Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Department.Name" class="form-label"></label>
+                    <input asp-for="Department.Name" class="form-control" />
+                    <span asp-validation-for="Department.Name" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Department.Location" class="form-label"></label>
+                    <input asp-for="Department.Location" class="form-control" />
+                    <span asp-validation-for="Department.Location" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Department.Description" class="form-label"></label>
+                    <textarea asp-for="Department.Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Department.Description" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="hms-form-actions mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i>
+                    <span>Update department</span>
+                </button>
+                <a asp-page="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

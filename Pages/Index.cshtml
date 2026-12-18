@@ -1,0 +1,1035 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = Model.IsLabView
+        ? "Lab Workspace"
+        : (Model.IsAdminView ? "Dashboard" : $"{Model.CurrentDepartmentName} Dashboard");
+}
+
+@if (Model.IsLabView)
+{
+    <div class="hms-page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span class="hms-page-eyebrow mb-0">@Model.CurrentDepartmentName</span>
+                <span class="hms-date-pill">
+                    <i class="bi bi-calendar-event"></i>
+                    <span>@DateTime.Today.ToString("dddd, MMM d, yyyy")</span>
+                </span>
+            </div>
+            <h1 class="hms-page-title">Laboratory &amp; Diagnostics</h1>
+            <p class="hms-page-subtitle">Track diagnostic orders, blood group records, and lab billing status.</p>
+        </div>
+        <div class="hms-page-actions">
+            <a asp-page="/LabTests/Index" class="btn btn-outline-primary">
+                <i class="bi bi-clipboard2-pulse"></i>
+                <span>All lab tests</span>
+            </a>
+            <a asp-page="/LabTests/Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Order lab test</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="hms-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Pending tests</span>
+                        <div class="hms-stat-value is-danger">@Model.LabPendingCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-hourglass-split"></i><span>Awaiting sample / processing</span></div>
+                    </div>
+                    <span class="hms-stat-icon rose"><i class="bi bi-exclamation-circle"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/LabTests/Index" asp-route-Status="Pending" class="hms-stat-link">View pending <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">In progress</span>
+                        <div class="hms-stat-value">@Model.LabInProgressCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-arrow-repeat"></i><span>Currently analyzing</span></div>
+                    </div>
+                    <span class="hms-stat-icon amber"><i class="bi bi-eyedropper"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/LabTests/Index" asp-route-Status="In Progress" class="hms-stat-link">View active <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Completed results</span>
+                        <div class="hms-stat-value is-success">@Model.LabCompletedCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-check2-circle"></i><span>Results finalized</span></div>
+                    </div>
+                    <span class="hms-stat-icon teal"><i class="bi bi-check2-square"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/LabTests/Index" asp-route-Status="Completed" class="hms-stat-link">View completed <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Registered patients</span>
+                        <div class="hms-stat-value">@Model.PatientCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-droplet"></i><span>Total in directory</span></div>
+                    </div>
+                    <span class="hms-stat-icon blue"><i class="bi bi-people"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Patients/Index" class="hms-stat-link">View patients <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Patient blood group distribution</h2>
+                        <p class="hms-panel-subtitle">Registered patients grouped by blood type for lab reference.</p>
+                    </div>
+                    <a asp-page="/Patients/Index" class="btn btn-sm btn-outline-secondary">Patients</a>
+                </div>
+                <div class="hms-panel-body">
+                    @if (Model.BloodGroupLabels.Any())
+                    {
+                        <div class="hms-chart-container">
+                            <canvas id="bloodGroupChart" aria-label="Blood group distribution chart" role="img"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-droplet"></i></div>
+                            <div class="hms-empty-title">No blood group data</div>
+                            <p class="hms-empty-text">Patient blood group counts will appear here.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Tests by category</h2>
+                        <p class="hms-panel-subtitle">Diagnostic workload breakdown across lab sections.</p>
+                    </div>
+                    <span class="hms-chart-stat">@Model.LabTotalCount total</span>
+                </div>
+                <div class="hms-panel-body">
+                    @if (Model.LabCategoryLabels.Any())
+                    {
+                        <div class="hms-chart-container">
+                            <canvas id="labCategoryChart" aria-label="Lab category chart" role="img"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-pie-chart"></i></div>
+                            <div class="hms-empty-title">No lab tests</div>
+                            <p class="hms-empty-text">Lab test categories will appear here.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hms-panel hms-section-spacer">
+        <div class="hms-panel-header">
+            <div>
+                <h2 class="hms-panel-title">Laboratory test queue</h2>
+                <p class="hms-panel-subtitle">Process incoming requests and enter diagnostic results.</p>
+            </div>
+            <a asp-page="/LabTests/Index" class="btn btn-sm btn-outline-secondary">Open full queue</a>
+        </div>
+        @if (Model.LabTests.Any())
+        {
+            <div class="hms-table-wrap">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Requested</th>
+                            <th>Patient</th>
+                            <th>Test &amp; Category</th>
+                            <th>Requested By</th>
+                            <th>Result</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var test in Model.LabTests.Take(8))
+                    {
+                        var badge = test.Status switch
+                        {
+                            "Completed" => "bg-success",
+                            "In Progress" => "bg-warning",
+                            _ => "bg-danger"
+                        };
+                        <tr>
+                            <td class="text-muted text-nowrap">@test.RequestedAt.ToString("MMM d, yyyy")</td>
+                            <td class="fw-semibold">@test.Patient?.FullName</td>
+                            <td>
+                                <div class="fw-semibold">@test.TestName</div>
+                                <span class="text-muted small">@test.Category</span>
+                            </td>
+                            <td class="text-muted">@(test.RequestedByDoctor?.FullName ?? "Walk-in / Lab")</td>
+                            <td class="small">@(string.IsNullOrWhiteSpace(test.ResultSummary) ? "Awaiting result" : test.ResultSummary)</td>
+                            <td><span class="badge @badge badge-status">@test.Status</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-page="/LabTests/Edit" asp-route-id="@test.Id" class="btn btn-sm btn-outline-primary">
+                                    @(test.Status == "Completed" ? "Edit" : "Enter result")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="hms-empty">
+                <div class="hms-empty-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+                <div class="hms-empty-title">No lab tests yet</div>
+                <p class="hms-empty-text">Ordered diagnostic tests will appear here.</p>
+            </div>
+        }
+    </div>
+}
+else if (!Model.IsAdminView)
+{
+    <div class="hms-page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span class="hms-page-eyebrow mb-0">@Model.CurrentDepartmentName</span>
+                <span class="hms-date-pill">
+                    <i class="bi bi-calendar-event"></i>
+                    <span>@DateTime.Today.ToString("dddd, MMM d, yyyy")</span>
+                </span>
+            </div>
+            <h1 class="hms-page-title">@Model.CurrentDepartmentName Workspace</h1>
+            <p class="hms-page-subtitle">Your department's doctors, scheduled visits, ward admissions, and patients.</p>
+        </div>
+        <div class="hms-page-actions">
+            @if (Model.CurrentDepartmentId.HasValue)
+            {
+                <a asp-page="/Departments/Details" asp-route-id="@Model.CurrentDepartmentId" class="btn btn-outline-secondary">
+                    <i class="bi bi-building"></i>
+                    <span>Unit details</span>
+                </a>
+            }
+            <a asp-page="/Appointments/Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Schedule appointment</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="hms-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Unit doctors</span>
+                        <div class="hms-stat-value">@Model.DoctorCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-person-badge"></i><span>In @Model.CurrentDepartmentName</span></div>
+                    </div>
+                    <span class="hms-stat-icon slate"><i class="bi bi-person-badge"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Doctors/Index" class="hms-stat-link">View doctors <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Scheduled visits</span>
+                        <div class="hms-stat-value">@Model.ScheduledAppointmentsCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-clock"></i><span>@Model.AppointmentsTodayCount due today</span></div>
+                    </div>
+                    <span class="hms-stat-icon blue"><i class="bi bi-calendar3"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Appointments/Index" class="hms-stat-link">View schedule <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Active admissions</span>
+                        <div class="hms-stat-value">@Model.ActiveAdmissionsCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-door-open"></i><span>Under unit care</span></div>
+                    </div>
+                    <span class="hms-stat-icon amber"><i class="bi bi-hospital"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Admissions/Index" class="hms-stat-link">View admissions <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Unit patients</span>
+                        <div class="hms-stat-value">@Model.PatientCount</div>
+                        <div class="hms-stat-meta"><i class="bi bi-people"></i><span>Seen in @Model.CurrentDepartmentName</span></div>
+                    </div>
+                    <span class="hms-stat-icon teal"><i class="bi bi-people"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Patients/Index" class="hms-stat-link">View patients <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Doctor workload</h2>
+                        <p class="hms-panel-subtitle">Appointments per clinician in @Model.CurrentDepartmentName.</p>
+                    </div>
+                    <a asp-page="/Doctors/Index" class="btn btn-sm btn-outline-secondary">Doctors</a>
+                </div>
+                <div class="hms-panel-body">
+                    @if (Model.DoctorChartLabels.Any())
+                    {
+                        <div class="hms-chart-container">
+                            <canvas id="doctorWorkloadChart" aria-label="Doctor workload chart" role="img"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-bar-chart"></i></div>
+                            <div class="hms-empty-title">No doctors assigned</div>
+                            <p class="hms-empty-text">Doctors assigned to this department will appear here.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Appointment status</h2>
+                        <p class="hms-panel-subtitle">Distribution of visits in @Model.CurrentDepartmentName.</p>
+                    </div>
+                </div>
+                <div class="hms-panel-body">
+                    @if (Model.AppointmentStatusLabels.Any())
+                    {
+                        <div class="hms-chart-container">
+                            <canvas id="appointmentStatusChart" aria-label="Appointment status chart" role="img"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-pie-chart"></i></div>
+                            <div class="hms-empty-title">No appointment data</div>
+                            <p class="hms-empty-text">Scheduled and completed visits will appear here.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel mb-4">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Upcoming @Model.CurrentDepartmentName appointments</h2>
+                        <p class="hms-panel-subtitle">Next scheduled visits for your department.</p>
+                    </div>
+                    <a asp-page="/Appointments/Index" class="btn btn-sm btn-outline-secondary">View all</a>
+                </div>
+                @if (Model.UpcomingAppointments.Any())
+                {
+                    <div class="hms-appointment-list">
+                        @foreach (var appt in Model.UpcomingAppointments)
+                        {
+                            <div class="hms-appointment-item">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="hms-appointment-time">@appt.AppointmentDate.ToString("HH:mm")</div>
+                                    <div>
+                                        <div class="hms-appointment-name">@appt.Patient?.FullName</div>
+                                        <div class="hms-appointment-meta">
+                                            @appt.AppointmentDate.ToString("MMM d, yyyy") with @(appt.Doctor?.FullName ?? "Unassigned doctor")
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="badge bg-primary badge-status">Scheduled</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="hms-empty">
+                        <div class="hms-empty-icon"><i class="bi bi-calendar3"></i></div>
+                        <div class="hms-empty-title">No upcoming appointments</div>
+                        <p class="hms-empty-text">Scheduled visits for @Model.CurrentDepartmentName will appear here.</p>
+                    </div>
+                }
+            </div>
+
+            <div class="hms-panel">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Active @Model.CurrentDepartmentName admissions</h2>
+                        <p class="hms-panel-subtitle">Inpatients currently under your department's care.</p>
+                    </div>
+                    <a asp-page="/Admissions/Index" class="btn btn-sm btn-outline-secondary">Manage wards</a>
+                </div>
+                @if (Model.ActiveAdmissions.Any())
+                {
+                    <div class="hms-appointment-list">
+                        @foreach (var adm in Model.ActiveAdmissions)
+                        {
+                            <div class="hms-appointment-item">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="hms-appointment-time">@adm.AdmissionDate.ToString("MMM d")</div>
+                                    <div>
+                                        <div class="hms-appointment-name">@adm.Patient?.FullName</div>
+                                        <div class="hms-appointment-meta">
+                                            @adm.WardRoom &middot; @(adm.Doctor?.FullName ?? "Unassigned doctor")
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="badge bg-warning badge-status">Admitted</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="hms-empty">
+                        <div class="hms-empty-icon"><i class="bi bi-hospital"></i></div>
+                        <div class="hms-empty-title">No active admissions</div>
+                        <p class="hms-empty-text">Admitted patients in @Model.CurrentDepartmentName will appear here.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Department actions</h2>
+                        <p class="hms-panel-subtitle">Quick links for @Model.CurrentDepartmentName staff.</p>
+                    </div>
+                </div>
+                <div class="hms-panel-body">
+                    <div class="hms-quick-grid">
+                        <a asp-page="/Patients/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon"><i class="bi bi-person-plus"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">Register patient</span>
+                                <span class="hms-quick-link-desc">Add a new patient record</span>
+                            </span>
+                        </a>
+                        <a asp-page="/Appointments/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon blue"><i class="bi bi-calendar-plus"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">Schedule visit</span>
+                                <span class="hms-quick-link-desc">Book a doctor appointment</span>
+                            </span>
+                        </a>
+                        <a asp-page="/Admissions/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon amber"><i class="bi bi-door-open"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">New admission</span>
+                                <span class="hms-quick-link-desc">Admit a patient to a ward</span>
+                            </span>
+                        </a>
+                        @if (Model.CurrentDepartmentId.HasValue)
+                        {
+                            <a asp-page="/Departments/Details" asp-route-id="@Model.CurrentDepartmentId" class="hms-quick-link">
+                                <span class="hms-quick-link-icon slate"><i class="bi bi-building"></i></span>
+                                <span>
+                                    <span class="hms-quick-link-title">My unit</span>
+                                    <span class="hms-quick-link-desc">View staff &amp; doctors</span>
+                                </span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="hms-page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span class="hms-page-eyebrow mb-0">Overview</span>
+                <span class="hms-date-pill">
+                    <i class="bi bi-calendar-event"></i>
+                    <span>@DateTime.Today.ToString("dddd, MMM d, yyyy")</span>
+                </span>
+            </div>
+            <h1 class="hms-page-title">Dashboard</h1>
+            <p class="hms-page-subtitle">A clear view of patients, schedules, admissions, and billing activity across the hospital.</p>
+        </div>
+        <div class="hms-page-actions">
+            <a asp-page="/Patients/Create" class="btn btn-outline-primary">
+                <i class="bi bi-person-plus"></i>
+                <span>Register patient</span>
+            </a>
+            <a asp-page="/Appointments/Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Schedule appointment</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="hms-dashboard-grid">
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Total patients</span>
+                        <div class="hms-stat-value">@Model.PatientCount</div>
+                        <div class="hms-stat-meta">
+                            <i class="bi bi-arrow-right-short"></i>
+                            <span>Registered in the system</span>
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon teal"><i class="bi bi-people"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Patients/Index" class="hms-stat-link">View patients <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Scheduled appointments</span>
+                        <div class="hms-stat-value">@Model.ScheduledAppointmentsCount</div>
+                        <div class="hms-stat-meta">
+                            <i class="bi bi-clock"></i>
+                            <span>@Model.AppointmentsTodayCount due today</span>
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon blue"><i class="bi bi-calendar3"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Appointments/Index" class="hms-stat-link">View schedule <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Active admissions</span>
+                        <div class="hms-stat-value">@Model.ActiveAdmissionsCount</div>
+                        <div class="hms-stat-meta">
+                            <i class="bi bi-door-open"></i>
+                            <span>Currently admitted</span>
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon amber"><i class="bi bi-hospital"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Admissions/Index" class="hms-stat-link">View admissions <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Doctors</span>
+                        <div class="hms-stat-value">@Model.DoctorCount</div>
+                        <div class="hms-stat-meta">
+                            <i class="bi bi-building"></i>
+                            <span>Across @Model.DepartmentCount departments</span>
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon slate"><i class="bi bi-person-badge"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Doctors/Index" class="hms-stat-link">View doctors <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Outstanding balance</span>
+                        <div class="hms-stat-value is-currency is-danger">@Model.OutstandingBalance.ToString("C")</div>
+                        <div class="hms-stat-meta">
+                            <i class="bi bi-receipt"></i>
+                            <span>@Model.PendingBillsCount unpaid or partial bills</span>
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon rose"><i class="bi bi-exclamation-circle"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Billing/Index" class="hms-stat-link">Review billing <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card hms-stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="hms-stat-label">Collected payments</span>
+                        <div class="hms-stat-value is-currency is-success">@Model.TotalCollected.ToString("C")</div>
+                        <div class="hms-stat-meta">
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Total recorded payments</span>
+                        </div>
+                    </div>
+                    <span class="hms-stat-icon teal"><i class="bi bi-cash-stack"></i></span>
+                </div>
+                <div class="mt-3">
+                    <a asp-page="/Reports/Index" class="hms-stat-link">Open reports <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Department workload</h2>
+                        <p class="hms-panel-subtitle">Doctors and appointments distributed across hospital departments.</p>
+                    </div>
+                    <a asp-page="/Departments/Index" class="btn btn-sm btn-outline-secondary">Departments</a>
+                </div>
+                <div class="hms-panel-body">
+                    @if (Model.DepartmentLabels.Any())
+                    {
+                        <div class="hms-chart-container">
+                            <canvas id="departmentWorkloadChart" aria-label="Department workload chart" role="img"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-bar-chart"></i></div>
+                            <div class="hms-empty-title">No department data</div>
+                            <p class="hms-empty-text">Add departments and doctors to see workload distribution.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Billing collection</h2>
+                        <p class="hms-panel-subtitle">Collected payments vs. outstanding balance.</p>
+                    </div>
+                    <span class="hms-chart-stat">@Model.CollectionRatePercent% collected</span>
+                </div>
+                <div class="hms-panel-body">
+                    @if (Model.TotalCollected > 0 || Model.OutstandingBalance > 0)
+                    {
+                        <div class="hms-chart-container">
+                            <canvas id="billingCollectionChart" aria-label="Billing collection chart" role="img"></canvas>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-pie-chart"></i></div>
+                            <div class="hms-empty-title">No billing records</div>
+                            <p class="hms-empty-text">Recorded charges and payments will appear here.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel mb-4">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Upcoming appointments</h2>
+                        <p class="hms-panel-subtitle">The next scheduled visits on the calendar.</p>
+                    </div>
+                    <a asp-page="/Appointments/Index" class="btn btn-sm btn-outline-secondary">View all</a>
+                </div>
+                @if (Model.UpcomingAppointments.Any())
+                {
+                    <div class="hms-appointment-list">
+                        @foreach (var appt in Model.UpcomingAppointments)
+                        {
+                            <div class="hms-appointment-item">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="hms-appointment-time">@appt.AppointmentDate.ToString("HH:mm")</div>
+                                    <div>
+                                        <div class="hms-appointment-name">@appt.Patient?.FullName</div>
+                                        <div class="hms-appointment-meta">
+                                            @appt.AppointmentDate.ToString("MMM d, yyyy") with @(appt.Doctor?.FullName ?? "Unassigned doctor")
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="badge bg-primary badge-status">Scheduled</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="hms-empty">
+                        <div class="hms-empty-icon"><i class="bi bi-calendar3"></i></div>
+                        <div class="hms-empty-title">No upcoming appointments</div>
+                        <p class="hms-empty-text">Scheduled appointments will appear here when they are created.</p>
+                    </div>
+                }
+            </div>
+
+            <div class="hms-panel">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Active admissions</h2>
+                        <p class="hms-panel-subtitle">Patients currently admitted to hospital wards.</p>
+                    </div>
+                    <a asp-page="/Admissions/Index" class="btn btn-sm btn-outline-secondary">Manage wards</a>
+                </div>
+                @if (Model.ActiveAdmissions.Any())
+                {
+                    <div class="hms-appointment-list">
+                        @foreach (var adm in Model.ActiveAdmissions)
+                        {
+                            <div class="hms-appointment-item">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="hms-appointment-time">@adm.AdmissionDate.ToString("MMM d")</div>
+                                    <div>
+                                        <div class="hms-appointment-name">@adm.Patient?.FullName</div>
+                                        <div class="hms-appointment-meta">
+                                            @adm.WardRoom &middot; @(adm.Doctor?.FullName ?? "Unassigned doctor")
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="badge bg-warning badge-status">Admitted</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="hms-empty">
+                        <div class="hms-empty-icon"><i class="bi bi-hospital"></i></div>
+                        <div class="hms-empty-title">No active admissions</div>
+                        <p class="hms-empty-text">Admitted patients will appear here while in care.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel mb-4">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">Quick actions</h2>
+                        <p class="hms-panel-subtitle">Common tasks for daily operations.</p>
+                    </div>
+                </div>
+                <div class="hms-panel-body">
+                    <div class="hms-quick-grid">
+                        <a asp-page="/Patients/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon"><i class="bi bi-person-plus"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">Register patient</span>
+                                <span class="hms-quick-link-desc">Add a new patient record</span>
+                            </span>
+                        </a>
+                        <a asp-page="/Appointments/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon blue"><i class="bi bi-calendar-plus"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">Schedule visit</span>
+                                <span class="hms-quick-link-desc">Book a doctor appointment</span>
+                            </span>
+                        </a>
+                        <a asp-page="/Admissions/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon amber"><i class="bi bi-door-open"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">New admission</span>
+                                <span class="hms-quick-link-desc">Admit a patient to a ward</span>
+                            </span>
+                        </a>
+                        <a asp-page="/Billing/Create" class="hms-quick-link">
+                            <span class="hms-quick-link-icon slate"><i class="bi bi-receipt"></i></span>
+                            <span>
+                                <span class="hms-quick-link-title">Record payment</span>
+                                <span class="hms-quick-link-desc">Log a charge or payment</span>
+                            </span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hms-panel">
+                <div class="hms-panel-header">
+                    <div>
+                        <h2 class="hms-panel-title">At a glance</h2>
+                        <p class="hms-panel-subtitle">Key operational numbers.</p>
+                    </div>
+                </div>
+                <div class="hms-panel-body">
+                    <div class="hms-summary-row">
+                        <span class="hms-summary-label">Departments</span>
+                        <span class="hms-summary-value">@Model.DepartmentCount</span>
+                    </div>
+                    <div class="hms-summary-row">
+                        <span class="hms-summary-label">Doctors on staff</span>
+                        <span class="hms-summary-value">@Model.DoctorCount</span>
+                    </div>
+                    <div class="hms-summary-row">
+                        <span class="hms-summary-label">Appointments today</span>
+                        <span class="hms-summary-value">@Model.AppointmentsTodayCount</span>
+                    </div>
+                    <div class="hms-summary-row">
+                        <span class="hms-summary-label">Collected revenue</span>
+                        <span class="hms-summary-value success">@Model.TotalCollected.ToString("C")</span>
+                    </div>
+                    <div class="hms-summary-row">
+                        <span class="hms-summary-label">Outstanding balance</span>
+                        <span class="hms-summary-value danger">@Model.OutstandingBalance.ToString("C")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+
+            Chart.defaults.font.family = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            Chart.defaults.color = '#5b6b7f';
+
+            const deptCanvas = document.getElementById('departmentWorkloadChart');
+            if (deptCanvas) {
+                new Chart(deptCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DepartmentLabels)),
+                        datasets: [
+                            {
+                                label: 'Doctors',
+                                data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DoctorsByDepartment)),
+                                backgroundColor: '#1f7a6e',
+                                borderRadius: 6,
+                                barPercentage: 0.72,
+                                categoryPercentage: 0.68
+                            },
+                            {
+                                label: 'Appointments',
+                                data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AppointmentsByDepartment)),
+                                backgroundColor: '#3b82f6',
+                                borderRadius: 6,
+                                barPercentage: 0.72,
+                                categoryPercentage: 0.68
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle', padding: 16 } }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } },
+                            y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 }, grid: { color: '#edf1f5' }, border: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            const docCanvas = document.getElementById('doctorWorkloadChart');
+            if (docCanvas) {
+                new Chart(docCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DoctorChartLabels)),
+                        datasets: [{
+                            label: 'Appointments',
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AppointmentsPerDoctor)),
+                            backgroundColor: '#1f7a6e',
+                            borderRadius: 6,
+                            barThickness: 36
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 }, grid: { color: '#edf1f5' }, border: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            const statusCanvas = document.getElementById('appointmentStatusChart');
+            if (statusCanvas) {
+                new Chart(statusCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AppointmentStatusLabels)),
+                        datasets: [{
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AppointmentStatusCounts)),
+                            backgroundColor: ['#3b82f6', '#1f7a6e', '#d97777', '#d97706'],
+                            borderColor: '#ffffff',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle', padding: 18 } }
+                        }
+                    }
+                });
+            }
+
+            const bloodCanvas = document.getElementById('bloodGroupChart');
+            if (bloodCanvas) {
+                new Chart(bloodCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BloodGroupLabels)),
+                        datasets: [{
+                            label: 'Patients',
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BloodGroupCounts)),
+                            backgroundColor: '#1f7a6e',
+                            borderRadius: 6,
+                            barThickness: 34
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 }, grid: { color: '#edf1f5' }, border: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            const labCatCanvas = document.getElementById('labCategoryChart');
+            if (labCatCanvas) {
+                new Chart(labCatCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LabCategoryLabels)),
+                        datasets: [{
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LabCategoryCounts)),
+                            backgroundColor: ['#1f7a6e', '#3b82f6', '#d97706', '#8b5cf6', '#d97777'],
+                            borderColor: '#ffffff',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle', padding: 18 } }
+                        }
+                    }
+                });
+            }
+
+            const billingCanvas = document.getElementById('billingCollectionChart');
+            if (billingCanvas) {
+                new Chart(billingCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Collected', 'Outstanding'],
+                        datasets: [{
+                            data: [
+                                @System.Text.Json.JsonSerializer.Serialize(Model.TotalCollected),
+                                @System.Text.Json.JsonSerializer.Serialize(Model.OutstandingBalance)
+                            ],
+                            backgroundColor: ['#1f7a6e', '#d97777'],
+                            borderColor: '#ffffff',
+                            borderWidth: 3,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '66%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'circle', padding: 18 } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        const val = Number(ctx.raw || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                        return ctx.label + ': ETB ' + val;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

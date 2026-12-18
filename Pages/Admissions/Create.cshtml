@@ -1,0 +1,49 @@
+@page
+@model HospitalMS.Pages.Admissions.CreateModel
+@{
+    ViewData["Title"] = "New Admission";
+}
+
+<h2>New Admission</h2>
+
+<form method="post" class="card p-4 shadow-sm border-0" style="max-width: 580px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="mb-3">
+        <label asp-for="Admission.PatientId" class="form-label"></label>
+        <select asp-for="Admission.PatientId" asp-items="Model.PatientOptions" class="form-select">
+            <option value="">-- Select Patient --</option>
+        </select>
+        <span asp-validation-for="Admission.PatientId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Admission.DoctorId" class="form-label"></label>
+        <select asp-for="Admission.DoctorId" asp-items="Model.DoctorOptions" class="form-select">
+            <option value="">-- Optional --</option>
+        </select>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="Admission.AdmissionDate" class="form-label"></label>
+            <input asp-for="Admission.AdmissionDate" type="date" class="form-control" />
+            <span asp-validation-for="Admission.AdmissionDate" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Admission.WardRoom" class="form-label"></label>
+            <input asp-for="Admission.WardRoom" class="form-control" placeholder="e.g. Medical Ward - Bed 12" />
+            <span asp-validation-for="Admission.WardRoom" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Admission.Diagnosis" class="form-label"></label>
+        <textarea asp-for="Admission.Diagnosis" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Admission.Diagnosis" class="text-danger"></span>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Admit Patient</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

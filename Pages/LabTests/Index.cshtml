@@ -1,0 +1,136 @@
+@page
+@model HospitalMS.Pages.LabTests.IndexModel
+@{
+    ViewData["Title"] = "Lab Tests & Results";
+    bool canProcess = User.IsInRole("Admin") || User.IsInRole("Lab Supervisor");
+}
+
+<div class="hms-page-header">
+    <div>
+        <span class="hms-page-eyebrow">Laboratory</span>
+        <h1 class="hms-page-title">Lab tests &amp; diagnostics</h1>
+        <p class="hms-page-subtitle">Order diagnostic tests, track sample status, and record laboratory results.</p>
+    </div>
+    <div class="hms-page-actions">
+        <a asp-page="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i>
+            <span>Order lab test</span>
+        </a>
+    </div>
+</div>
+
+<div class="card hms-table-card">
+    <div class="hms-filter-bar">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-auto">
+                <div class="hms-search-input">
+                    <i class="bi bi-search"></i>
+                    <input name="Search" value="@Model.Search" class="form-control" placeholder="Search test, patient, or result" />
+                </div>
+            </div>
+            <div class="col-12 col-md-auto">
+                <select name="Status" class="form-select">
+                    <option value="">All statuses</option>
+                    <option value="Pending" selected="@(Model.Status == "Pending")">Pending</option>
+                    <option value="In Progress" selected="@(Model.Status == "In Progress")">In Progress</option>
+                    <option value="Completed" selected="@(Model.Status == "Completed")">Completed</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-auto">
+                <select name="Category" class="form-select">
+                    <option value="">All categories</option>
+                    <option value="Hematology" selected="@(Model.Category == "Hematology")">Hematology</option>
+                    <option value="Biochemistry" selected="@(Model.Category == "Biochemistry")">Biochemistry</option>
+                    <option value="Microbiology" selected="@(Model.Category == "Microbiology")">Microbiology</option>
+                    <option value="Imaging" selected="@(Model.Category == "Imaging")">Imaging</option>
+                    <option value="Pathology" selected="@(Model.Category == "Pathology")">Pathology</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary">Filter</button>
+            </div>
+            <div class="col-auto">
+                <a asp-page="Index" class="btn btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="hms-table-wrap">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Requested</th>
+                    <th>Patient</th>
+                    <th>Test &amp; Category</th>
+                    <th>Requested By</th>
+                    <th>Result</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 210px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.LabTests.Any())
+            {
+                <tr>
+                    <td colspan="7">
+                        <div class="hms-empty">
+                            <div class="hms-empty-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+                            <div class="hms-empty-title">No lab tests found</div>
+                            <p class="hms-empty-text">Order a new diagnostic test or adjust your filters.</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var t in Model.LabTests)
+            {
+                var badge = t.Status switch
+                {
+                    "Completed" => "bg-success",
+                    "In Progress" => "bg-warning",
+                    _ => "bg-danger"
+                };
+                <tr>
+                    <td class="text-muted text-nowrap">@t.RequestedAt.ToString("MMM d, yyyy")</td>
+                    <td class="fw-semibold">@t.Patient?.FullName</td>
+                    <td>
+                        <div class="fw-semibold">@t.TestName</div>
+                        <span class="text-muted small">@t.Category</span>
+                    </td>
+                    <td class="text-muted">@(t.RequestedByDoctor?.FullName ?? "Walk-in / Lab")</td>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(t.ResultSummary))
+                        {
+                            <span class="small">@t.ResultSummary</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">Awaiting result</span>
+                        }
+                    </td>
+                    <td><span class="badge @badge badge-status">@t.Status</span></td>
+                    <td class="text-end text-nowrap">
+                        @if (canProcess)
+                        {
+                            <div class="d-inline-flex gap-2 justify-content-end">
+                                <a asp-page="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary">
+                                    @(t.Status == "Completed" ? "Edit" : "Enter result")
+                                </a>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id" class="d-inline" onsubmit="return confirm('Delete lab test @t.TestName?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">View only</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="hms-table-footer">
+        Showing @Model.LabTests.Count lab test@(Model.LabTests.Count == 1 ? "" : "s")
+    </div>
+</div>
