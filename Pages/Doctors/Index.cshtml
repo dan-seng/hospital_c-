@@ -10,7 +10,7 @@
         <h1 class="hms-page-title">Doctors</h1>
         <p class="hms-page-subtitle">Manage medical staff, specializations, and department assignments.</p>
     </div>
-    @if (User.IsInRole("Admin"))
+    @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
     {
         <div class="hms-page-actions">
             <a asp-page="Create" class="btn btn-primary">
@@ -78,7 +78,7 @@
                     <td>@d.Phone</td>
                     <td class="text-muted">@(d.Email ?? "-")</td>
                     <td class="text-end">
-                        @if (User.IsInRole("Admin"))
+                        @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
                         {
                             <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
                                 <a asp-page="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary">Edit</a>

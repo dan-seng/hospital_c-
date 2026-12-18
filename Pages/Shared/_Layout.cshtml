@@ -71,12 +71,15 @@
                         </a>
 
                         <div class="hms-nav-section">Clinical</div>
-                        @if (hasClinicalAccess)
+                        @if (hasClinicalAccess || hasLabAccess)
                         {
                             <a class="@NavClass("/Patients")" asp-page="/Patients/Index">
                                 <i class="bi bi-people"></i>
                                 <span>Patients</span>
                             </a>
+                        }
+                        @if (hasClinicalAccess)
+                        {
                             <a class="@NavClass("/Appointments")" asp-page="/Appointments/Index">
                                 <i class="bi bi-calendar3"></i>
                                 <span>Appointments</span>

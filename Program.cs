@@ -39,6 +39,10 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("ClinicalAccess", policy =>
         policy.RequireRole(AppRoles.Admin, AppRoles.DepartmentHead, AppRoles.Doctor, AppRoles.Nurse, AppRoles.Receptionist));
 
+    // Patients: clinical staff + lab (lab needs read access for test context).
+    options.AddPolicy("PatientsAccess", policy =>
+        policy.RequireRole(AppRoles.Admin, AppRoles.DepartmentHead, AppRoles.Doctor, AppRoles.Nurse, AppRoles.Receptionist, AppRoles.LabTechnician, AppRoles.LabSupervisor));
+
     // Patient registration is receptionist/front-desk + admin.
     options.AddPolicy("PatientRegistration", policy =>
         policy.RequireRole(AppRoles.Admin, AppRoles.Receptionist));
@@ -83,7 +87,7 @@ builder.Services.AddRazorPages(options =>
     // Clinical operations
     options.Conventions.AuthorizeFolder("/Appointments", "ClinicalAccess");
     options.Conventions.AuthorizeFolder("/Admissions", "ClinicalAccess");
-    options.Conventions.AuthorizeFolder("/Patients", "ClinicalAccess");
+    options.Conventions.AuthorizeFolder("/Patients", "PatientsAccess");
     options.Conventions.AuthorizePage("/Patients/Create", "PatientRegistration");
     options.Conventions.AuthorizePage("/Patients/Edit", "PatientRegistration");
 

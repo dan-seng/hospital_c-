@@ -3,7 +3,12 @@
 @{
     ViewData["Title"] = Model.IsLabView
         ? "Lab Workspace"
-        : (Model.IsAdminView ? "Dashboard" : $"{Model.CurrentDepartmentName} Dashboard");
+        : Model.IsDoctorView ? "Doctor Workspace"
+        : Model.IsNurseView ? "Nurse Workspace"
+        : Model.IsReceptionistView ? "Reception Workspace"
+        : Model.IsDepartmentHeadView ? $"{Model.CurrentDepartmentName} Dashboard"
+        : Model.IsAdminView ? "Dashboard"
+        : "Dashboard";
 }
 
 @if (Model.IsLabView)
@@ -213,6 +218,144 @@
                 <p class="hms-empty-text">Ordered diagnostic tests will appear here.</p>
             </div>
         }
+    </div>
+}
+else if (Model.IsDoctorView)
+{
+    <div class="hms-page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span class="hms-page-eyebrow mb-0">@Model.CurrentDepartmentName</span>
+                <span class="hms-date-pill"><i class="bi bi-calendar-event"></i><span>@DateTime.Today.ToString("dddd, MMM d, yyyy")</span></span>
+            </div>
+            <h1 class="hms-page-title">Doctor workspace</h1>
+            <p class="hms-page-subtitle">Your schedule, admitted patients, and recent lab results.</p>
+        </div>
+        <div class="hms-page-actions">
+            <a asp-page="/Appointments/Index" class="btn btn-outline-primary"><i class="bi bi-calendar3"></i><span>My appointments</span></a>
+            <a asp-page="/LabTests/Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i><span>Order lab test</span></a>
+        </div>
+    </div>
+    <div class="hms-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Appointments today</span><div class="hms-stat-value">@Model.AppointmentsTodayCount</div><div class="hms-stat-meta"><i class="bi bi-clock"></i><span>Scheduled for today</span></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Upcoming appointments</span><div class="hms-stat-value">@Model.ScheduledAppointmentsCount</div><div class="hms-stat-meta"><i class="bi bi-calendar-check"></i><span>Total scheduled</span></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Admitted patients</span><div class="hms-stat-value">@Model.ActiveAdmissionsCount</div><div class="hms-stat-meta"><i class="bi bi-door-open"></i><span>Under your care</span></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Patients seen</span><div class="hms-stat-value">@Model.PatientCount</div><div class="hms-stat-meta"><i class="bi bi-people"></i><span>Distinct patients</span></div></div></div>
+    </div>
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header"><div><h2 class="hms-panel-title">Upcoming appointments</h2><p class="hms-panel-subtitle">Your next scheduled visits.</p></div><a asp-page="/Appointments/Index" class="btn btn-sm btn-outline-secondary">View all</a></div>
+                <div class="hms-table-wrap"><table class="table table-hover align-middle mb-0"><thead><tr><th>Date &amp; time</th><th>Patient</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+                @if (!Model.UpcomingAppointments.Any()) { <tr><td colspan="4"><div class="hms-empty"><div class="hms-empty-icon"><i class="bi bi-calendar3"></i></div><div class="hms-empty-title">No upcoming appointments</div></div></td></tr> }
+                @foreach (var a in Model.UpcomingAppointments) { <tr><td class="text-nowrap"><div class="fw-semibold">@a.AppointmentDate.ToString("MMM d, yyyy")</div><div class="text-muted small">@a.AppointmentDate.ToString("h:mm tt")</div></td><td class="fw-semibold">@a.Patient?.FullName</td><td class="text-muted">@(string.IsNullOrWhiteSpace(a.Reason) ? "-" : a.Reason)</td><td><span class="badge bg-primary badge-status">@a.Status</span></td></tr> }
+                </tbody></table></div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header"><div><h2 class="hms-panel-title">Active admissions</h2><p class="hms-panel-subtitle">Patients currently admitted under your care.</p></div><a asp-page="/Admissions/Index" class="btn btn-sm btn-outline-secondary">View all</a></div>
+                <div class="hms-panel-body">
+                    @if (!Model.ActiveAdmissions.Any()) { <div class="hms-empty"><div class="hms-empty-icon"><i class="bi bi-door-open"></i></div><div class="hms-empty-title">No active admissions</div></div> }
+                    else { <div class="d-flex flex-column gap-3">@foreach (var ad in Model.ActiveAdmissions) { <div class="hms-appointment-item"><div class="hms-appointment-time is-admitted"><i class="bi bi-hospital"></i></div><div class="flex-grow-1 min-w-0"><div class="fw-semibold">@ad.Patient?.FullName</div><div class="text-muted small">@ad.WardRoom</div><div class="text-muted small mt-1">@(string.IsNullOrWhiteSpace(ad.Diagnosis) ? "No diagnosis recorded" : ad.Diagnosis)</div></div><span class="badge bg-warning badge-status">Admitted</span></div> }</div> }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="hms-panel hms-section-spacer">
+        <div class="hms-panel-header"><div><h2 class="hms-panel-title">Recent lab results</h2><p class="hms-panel-subtitle">Lab tests for your patients (read-only).</p></div><a asp-page="/LabTests/Index" class="btn btn-sm btn-outline-secondary">All lab tests</a></div>
+        <div class="hms-table-wrap"><table class="table table-hover align-middle mb-0"><thead><tr><th>Requested</th><th>Patient</th><th>Test</th><th>Status</th><th>Result</th></tr></thead><tbody>
+            @if (!Model.LabTests.Any()) { <tr><td colspan="5"><div class="hms-empty"><div class="hms-empty-icon"><i class="bi bi-clipboard2-pulse"></i></div><div class="hms-empty-title">No lab tests</div></div></td></tr> }
+            @foreach (var t in Model.LabTests) { var badge = t.Status switch { "Completed" => "bg-success", "In Progress" => "bg-warning", _ => "bg-danger" }; <tr><td class="text-muted">@t.RequestedAt.ToString("MMM d")</td><td class="fw-semibold">@t.Patient?.FullName</td><td>@t.TestName</td><td><span class="badge @badge badge-status">@t.Status</span></td><td class="text-muted">@(string.IsNullOrWhiteSpace(t.ResultSummary) ? "Awaiting result" : t.ResultSummary)</td></tr> }
+        </tbody></table></div>
+    </div>
+}
+else if (Model.IsNurseView)
+{
+    <div class="hms-page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span class="hms-page-eyebrow mb-0">@Model.CurrentDepartmentName</span>
+                <span class="hms-date-pill"><i class="bi bi-calendar-event"></i><span>@DateTime.Today.ToString("dddd, MMM d, yyyy")</span></span>
+            </div>
+            <h1 class="hms-page-title">Nurse workspace</h1>
+            <p class="hms-page-subtitle">Ward admissions, today's appointments, and patient care at a glance.</p>
+        </div>
+        <div class="hms-page-actions">
+            <a asp-page="/Admissions/Index" class="btn btn-outline-primary"><i class="bi bi-door-open"></i><span>Admissions</span></a>
+            <a asp-page="/Patients/Index" class="btn btn-primary"><i class="bi bi-people"></i><span>Patients</span></a>
+        </div>
+    </div>
+    <div class="hms-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Active admissions</span><div class="hms-stat-value">@Model.ActiveAdmissionsCount</div><div class="hms-stat-meta"><i class="bi bi-hospital"></i><span>Currently on ward</span></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Appointments today</span><div class="hms-stat-value">@Model.AppointmentsTodayCount</div><div class="hms-stat-meta"><i class="bi bi-clock"></i><span>Scheduled today</span></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Scheduled appointments</span><div class="hms-stat-value">@Model.ScheduledAppointmentsCount</div><div class="hms-stat-meta"><i class="bi bi-calendar3"></i><span>Upcoming</span></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Patients in scope</span><div class="hms-stat-value">@Model.PatientCount</div><div class="hms-stat-meta"><i class="bi bi-people"></i><span>In your department</span></div></div></div>
+    </div>
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header"><div><h2 class="hms-panel-title">Active admissions</h2><p class="hms-panel-subtitle">Patients currently admitted in your department.</p></div><a asp-page="/Admissions/Index" class="btn btn-sm btn-outline-secondary">View all</a></div>
+                <div class="hms-panel-body">
+                    @if (!Model.ActiveAdmissions.Any()) { <div class="hms-empty"><div class="hms-empty-icon"><i class="bi bi-door-open"></i></div><div class="hms-empty-title">No active admissions</div></div> }
+                    else { <div class="d-flex flex-column gap-3">@foreach (var ad in Model.ActiveAdmissions) { <div class="hms-appointment-item"><div class="hms-appointment-time is-admitted"><i class="bi bi-hospital"></i></div><div class="flex-grow-1 min-w-0"><div class="fw-semibold">@ad.Patient?.FullName</div><div class="text-muted small">@ad.WardRoom · Dr. @(ad.Doctor?.FullName ?? "Unassigned")</div><div class="text-muted small mt-1">@(string.IsNullOrWhiteSpace(ad.Diagnosis) ? "No diagnosis recorded" : ad.Diagnosis)</div></div><span class="badge bg-warning badge-status">Admitted</span></div> }</div> }
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header"><div><h2 class="hms-panel-title">Upcoming appointments</h2><p class="hms-panel-subtitle">Next scheduled visits.</p></div><a asp-page="/Appointments/Index" class="btn btn-sm btn-outline-secondary">View all</a></div>
+                <div class="hms-table-wrap"><table class="table table-hover align-middle mb-0"><thead><tr><th>Time</th><th>Patient</th><th>Doctor</th></tr></thead><tbody>
+                @if (!Model.UpcomingAppointments.Any()) { <tr><td colspan="3"><div class="hms-empty"><div class="hms-empty-icon"><i class="bi bi-calendar3"></i></div><div class="hms-empty-title">No upcoming appointments</div></div></td></tr> }
+                @foreach (var a in Model.UpcomingAppointments.Take(6)) { <tr><td class="text-nowrap small"><div class="fw-semibold">@a.AppointmentDate.ToString("MMM d")</div><div class="text-muted">@a.AppointmentDate.ToString("h:mm tt")</div></td><td class="fw-semibold">@a.Patient?.FullName</td><td class="text-muted">@a.Doctor?.FullName</td></tr> }
+                </tbody></table></div>
+            </div>
+        </div>
+    </div>
+}
+else if (Model.IsReceptionistView)
+{
+    <div class="hms-page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <span class="hms-page-eyebrow mb-0">Front Desk</span>
+                <span class="hms-date-pill"><i class="bi bi-calendar-event"></i><span>@DateTime.Today.ToString("dddd, MMM d, yyyy")</span></span>
+            </div>
+            <h1 class="hms-page-title">Reception workspace</h1>
+            <p class="hms-page-subtitle">Register patients, schedule appointments, and manage billing.</p>
+        </div>
+        <div class="hms-page-actions">
+            <a asp-page="/Patients/Create" class="btn btn-outline-primary"><i class="bi bi-person-plus"></i><span>Register patient</span></a>
+            <a asp-page="/Appointments/Create" class="btn btn-primary"><i class="bi bi-calendar-plus"></i><span>Schedule appointment</span></a>
+        </div>
+    </div>
+    <div class="hms-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Registered patients</span><div class="hms-stat-value">@Model.PatientCount</div><div class="hms-stat-meta"><i class="bi bi-people"></i><span>Total in directory</span></div><div class="mt-3"><a asp-page="/Patients/Index" class="hms-stat-link">View patients <i class="bi bi-arrow-right"></i></a></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Appointments today</span><div class="hms-stat-value">@Model.AppointmentsTodayCount</div><div class="hms-stat-meta"><i class="bi bi-clock"></i><span>Today's schedule</span></div><div class="mt-3"><a asp-page="/Appointments/Index" class="hms-stat-link">View schedule <i class="bi bi-arrow-right"></i></a></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Outstanding balance</span><div class="hms-stat-value is-danger">@Model.OutstandingBalance.ToString("C0")</div><div class="hms-stat-meta"><i class="bi bi-exclamation-circle"></i><span>@Model.PendingBillsCount unpaid/partial</span></div><div class="mt-3"><a asp-page="/Billing/Index" class="hms-stat-link">Open billing <i class="bi bi-arrow-right"></i></a></div></div></div>
+        <div class="card hms-stat-card"><div class="card-body"><span class="hms-stat-label">Collected</span><div class="hms-stat-value is-success">@Model.TotalCollected.ToString("C0")</div><div class="hms-stat-meta"><i class="bi bi-check2-circle"></i><span>@Model.CollectionRatePercent% collection rate</span></div></div></div>
+    </div>
+    <div class="row g-4 hms-section-spacer">
+        <div class="col-12 col-xl-7">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header"><div><h2 class="hms-panel-title">Upcoming appointments</h2><p class="hms-panel-subtitle">Next scheduled visits to coordinate.</p></div><a asp-page="/Appointments/Index" class="btn btn-sm btn-outline-secondary">View all</a></div>
+                <div class="hms-table-wrap"><table class="table table-hover align-middle mb-0"><thead><tr><th>Date &amp; time</th><th>Patient</th><th>Doctor</th><th>Status</th></tr></thead><tbody>
+                @if (!Model.UpcomingAppointments.Any()) { <tr><td colspan="4"><div class="hms-empty"><div class="hms-empty-icon"><i class="bi bi-calendar3"></i></div><div class="hms-empty-title">No upcoming appointments</div></div></td></tr> }
+                @foreach (var a in Model.UpcomingAppointments) { <tr><td class="text-nowrap"><div class="fw-semibold">@a.AppointmentDate.ToString("MMM d, yyyy")</div><div class="text-muted small">@a.AppointmentDate.ToString("h:mm tt")</div></td><td class="fw-semibold">@a.Patient?.FullName</td><td class="text-muted">@a.Doctor?.FullName</td><td><span class="badge bg-primary badge-status">@a.Status</span></td></tr> }
+                </tbody></table></div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-5">
+            <div class="hms-panel h-100">
+                <div class="hms-panel-header"><div><h2 class="hms-panel-title">Quick actions</h2><p class="hms-panel-subtitle">Common front-desk tasks.</p></div></div>
+                <div class="hms-panel-body d-flex flex-column gap-2">
+                    <a asp-page="/Patients/Create" class="btn btn-outline-primary text-start"><i class="bi bi-person-plus me-2"></i>Register new patient</a>
+                    <a asp-page="/Appointments/Create" class="btn btn-outline-primary text-start"><i class="bi bi-calendar-plus me-2"></i>Schedule appointment</a>
+                    <a asp-page="/Billing/Create" class="btn btn-outline-primary text-start"><i class="bi bi-receipt me-2"></i>Record charge / payment</a>
+                    <a asp-page="/Billing/Index" class="btn btn-outline-secondary text-start"><i class="bi bi-cash-coin me-2"></i>View outstanding balances</a>
+                </div>
+            </div>
+        </div>
     </div>
 }
 else if (!Model.IsAdminView)

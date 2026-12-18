@@ -13,7 +13,7 @@
         <p class="hms-page-subtitle">Organize hospital units, physical locations, doctors, and department access.</p>
     </div>
     <div class="hms-page-actions">
-        @if (User.IsInRole("Admin"))
+        @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
         {
             <a asp-page="/Users/Index" class="btn btn-outline-secondary">
                 <i class="bi bi-person-gear"></i>
@@ -153,7 +153,7 @@
                     <td class="text-end text-nowrap">
                         <div class="d-inline-flex gap-2 align-items-center justify-content-end">
                             <a asp-page="Details" asp-route-id="@d.Id" class="btn btn-sm btn-outline-secondary">Details</a>
-                            @if (User.IsInRole("Admin"))
+                            @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
                             {
                                 <a asp-page="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary">Edit</a>
                                 <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline" onsubmit="return confirm('Delete department @d.Name?');">

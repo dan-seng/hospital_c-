@@ -13,7 +13,7 @@
         </p>
     </div>
     <div class="hms-page-actions">
-        @if (User.IsInRole("Admin"))
+        @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
         {
             <a asp-page="/Users/Create" asp-route-departmentId="@Model.Department.Id" class="btn btn-outline-primary">
                 <i class="bi bi-person-plus"></i>
@@ -83,7 +83,7 @@
                     <h2 class="hms-panel-title">Department users</h2>
                     <p class="hms-panel-subtitle">Staff accounts assigned to @Model.Department.Name.</p>
                 </div>
-                @if (User.IsInRole("Admin"))
+                @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
                 {
                     <a asp-page="/Users/Create" asp-route-departmentId="@Model.Department.Id" class="btn btn-sm btn-outline-primary">Add user</a>
                 }
@@ -100,7 +100,7 @@
                                     Username: <code>@u.Username</code> &middot; @u.Role
                                 </div>
                             </div>
-                            @if (User.IsInRole("Admin"))
+                            @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
                             {
                                 <a asp-page="/Users/Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Manage</a>
                             }
@@ -138,7 +138,7 @@
                                 <div class="hms-appointment-name">@doc.FullName</div>
                                 <div class="hms-appointment-meta">@doc.Specialization &middot; @doc.Phone</div>
                             </div>
-                            @if (User.IsInRole("Admin"))
+                            @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin))
                             {
                                 <a asp-page="/Doctors/Edit" asp-route-id="@doc.Id" class="btn btn-sm btn-outline-primary">Edit</a>
                             }

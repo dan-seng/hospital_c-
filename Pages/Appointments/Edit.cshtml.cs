@@ -61,6 +61,13 @@ public class EditModel : PageModel
     private async Task LoadOptionsAsync()
     {
         PatientOptions = new SelectList(await _db.Patients.OrderBy(p => p.FullName).ToListAsync(), nameof(Patient.Id), nameof(Patient.FullName));
-        DoctorOptions = new SelectList(await _db.Doctors.OrderBy(d => d.FullName).ToListAsync(), nameof(Doctor.Id), nameof(Doctor.FullName));
+
+        var doctorQuery = _db.Doctors.AsQueryable();
+        var deptId = User.GetDepartmentId();
+        if (!User.IsAdmin() && deptId.HasValue)
+        {
+            doctorQuery = doctorQuery.Where(d => d.DepartmentId == deptId.Value);
+        }
+        DoctorOptions = new SelectList(await doctorQuery.OrderBy(d => d.FullName).ToListAsync(), nameof(Doctor.Id), nameof(Doctor.FullName));
     }
 }

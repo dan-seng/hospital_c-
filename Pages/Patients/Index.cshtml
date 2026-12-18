@@ -10,12 +10,15 @@
         <h1 class="hms-page-title">Patients</h1>
         <p class="hms-page-subtitle">Manage patient records, contact details, and registrations.</p>
     </div>
-    <div class="hms-page-actions">
-        <a asp-page="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i>
-            <span>Register patient</span>
-        </a>
-    </div>
+    @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin) || User.IsInRole(HospitalMS.Models.AppRoles.Receptionist))
+    {
+        <div class="hms-page-actions">
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Register patient</span>
+            </a>
+        </div>
+    }
 </div>
 
 <div class="card hms-table-card">
@@ -81,10 +84,13 @@
                     <td class="text-end">
                         <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
                             <a asp-page="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Details</a>
-                            <a asp-page="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
-                            <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="d-inline" onsubmit="return confirm('Delete this patient?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                            </form>
+                            @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin) || User.IsInRole(HospitalMS.Models.AppRoles.Receptionist))
+                            {
+                                <a asp-page="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="d-inline" onsubmit="return confirm('Delete this patient?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
                         </div>
                     </td>
                 </tr>

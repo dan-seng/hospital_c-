@@ -2,7 +2,8 @@
 @model HospitalMS.Pages.LabTests.IndexModel
 @{
     ViewData["Title"] = "Lab Tests & Results";
-    bool canProcess = User.IsInRole("Admin") || User.IsInRole("Lab Supervisor");
+    bool canProcess = User.IsInRole(HospitalMS.Models.AppRoles.Admin) || User.IsInRole(HospitalMS.Models.AppRoles.LabTechnician) || User.IsInRole(HospitalMS.Models.AppRoles.LabSupervisor);
+    bool canOrder = User.IsInRole(HospitalMS.Models.AppRoles.Admin) || User.IsInRole(HospitalMS.Models.AppRoles.LabTechnician) || User.IsInRole(HospitalMS.Models.AppRoles.LabSupervisor) || User.IsInRole(HospitalMS.Models.AppRoles.Doctor) || User.IsInRole(HospitalMS.Models.AppRoles.DepartmentHead);
 }
 
 <div class="hms-page-header">
@@ -11,12 +12,15 @@
         <h1 class="hms-page-title">Lab tests &amp; diagnostics</h1>
         <p class="hms-page-subtitle">Order diagnostic tests, track sample status, and record laboratory results.</p>
     </div>
-    <div class="hms-page-actions">
-        <a asp-page="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i>
-            <span>Order lab test</span>
-        </a>
-    </div>
+    @if (canOrder)
+    {
+        <div class="hms-page-actions">
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Order lab test</span>
+            </a>
+        </div>
+    }
 </div>
 
 <div class="card hms-table-card">

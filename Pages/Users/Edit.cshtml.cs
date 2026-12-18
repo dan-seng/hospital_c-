@@ -80,6 +80,17 @@ public class EditModel : PageModel
             ModelState.AddModelError("Input.Username", "That username is already taken.");
         }
 
+        Input.Role = AppRoles.Normalize(Input.Role);
+        var departmentScoped = new[] { AppRoles.DepartmentHead, AppRoles.Doctor, AppRoles.Nurse, AppRoles.LabTechnician };
+        if (departmentScoped.Contains(Input.Role) && !Input.DepartmentId.HasValue)
+        {
+            ModelState.AddModelError("Input.DepartmentId", "Select a department for this role.");
+        }
+        if (Input.Role is AppRoles.Admin or AppRoles.Receptionist)
+        {
+            Input.DepartmentId = null;
+        }
+
         if (!ModelState.IsValid)
         {
             await LoadDepartmentsAsync();

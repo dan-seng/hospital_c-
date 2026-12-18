@@ -10,12 +10,15 @@
         <h1 class="hms-page-title">Billing and payments</h1>
         <p class="hms-page-subtitle">Track charges, payments, and outstanding balances for patients.</p>
     </div>
-    <div class="hms-page-actions">
-        <a asp-page="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i>
-            <span>Record charge</span>
-        </a>
-    </div>
+    @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin) || User.IsInRole(HospitalMS.Models.AppRoles.Receptionist))
+    {
+        <div class="hms-page-actions">
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Record charge</span>
+            </a>
+        </div>
+    }
 </div>
 
 <div class="card hms-table-card">

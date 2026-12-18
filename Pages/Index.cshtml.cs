@@ -16,8 +16,13 @@ public class IndexModel : PageModel
 
     public bool IsAdminView { get; set; }
     public bool IsLabView { get; set; }
+    public bool IsDoctorView { get; set; }
+    public bool IsNurseView { get; set; }
+    public bool IsReceptionistView { get; set; }
+    public bool IsDepartmentHeadView { get; set; }
     public int? CurrentDepartmentId { get; set; }
     public string CurrentDepartmentName { get; set; } = "";
+    public string CurrentRole { get; set; } = "";
 
     public int PatientCount { get; set; }
     public int DoctorCount { get; set; }
@@ -65,6 +70,14 @@ public class IndexModel : PageModel
 
         CurrentDepartmentId = User.GetDepartmentId();
         CurrentDepartmentName = User.GetDepartmentName() ?? "";
+        CurrentRole = User.GetRole() ?? "";
+
+        if (User.IsAdmin())
+        {
+            IsAdminView = true;
+            await LoadAdminDashboardAsync(today, tomorrow);
+            return;
+        }
 
         if (User.IsLabUser())
         {
@@ -73,14 +86,37 @@ public class IndexModel : PageModel
             return;
         }
 
-        if (!User.IsAdmin() && CurrentDepartmentId.HasValue)
+        if (User.IsDoctor())
         {
+            IsDoctorView = true;
+            await LoadDoctorDashboardAsync(today, tomorrow);
+            return;
+        }
+
+        if (User.IsNurse())
+        {
+            IsNurseView = true;
+            await LoadNurseDashboardAsync(today, tomorrow);
+            return;
+        }
+
+        if (User.IsReceptionist())
+        {
+            IsReceptionistView = true;
+            await LoadReceptionistDashboardAsync(today, tomorrow);
+            return;
+        }
+
+        if (User.IsDepartmentHead() && CurrentDepartmentId.HasValue)
+        {
+            IsDepartmentHeadView = true;
             await LoadDepartmentDashboardAsync(CurrentDepartmentId.Value, today, tomorrow);
             return;
         }
 
-        IsAdminView = true;
-        await LoadAdminDashboardAsync(today, tomorrow);
+        // Fallback: show a safe limited dashboard
+        IsReceptionistView = true;
+        await LoadReceptionistDashboardAsync(today, tomorrow);
     }
 
     private async Task LoadAdminDashboardAsync(DateTime today, DateTime tomorrow)
@@ -230,5 +266,156 @@ public class IndexModel : PageModel
 
         BloodGroupLabels = bloodGroups.Select(b => b.Group).ToList();
         BloodGroupCounts = bloodGroups.Select(b => b.Count).ToList();
+    }
+
+    private async Task LoadDoctorDashboardAsync(DateTime today, DateTime tomorrow)
+    {
+        if (string.IsNullOrWhiteSpace(CurrentDepartmentName))
+            CurrentDepartmentName = "Clinical";
+
+        var doctor = await ResolveCurrentDoctorAsync();
+        var doctorId = doctor?.Id;
+
+        var apptQuery = _db.Appointments
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor)
+            .AsQueryable();
+        var admissionQuery = _db.Admissions
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor)
+            .AsQueryable();
+
+        if (doctorId.HasValue)
+        {
+            apptQuery = apptQuery.Where(a => a.DoctorId == doctorId.Value);
+            admissionQuery = admissionQuery.Where(a => a.DoctorId == doctorId.Value);
+        }
+        else if (CurrentDepartmentId.HasValue)
+        {
+            apptQuery = apptQuery.Where(a => a.Doctor != null && a.Doctor.DepartmentId == CurrentDepartmentId.Value);
+            admissionQuery = admissionQuery.Where(a => a.Doctor != null && a.Doctor.DepartmentId == CurrentDepartmentId.Value);
+        }
+
+        var appts = await apptQuery.ToListAsync();
+        var admissions = await admissionQuery.ToListAsync();
+
+        AppointmentsTodayCount = appts.Count(a => a.Status == "Scheduled" && a.AppointmentDate >= today && a.AppointmentDate < tomorrow);
+        ScheduledAppointmentsCount = appts.Count(a => a.Status == "Scheduled");
+        ActiveAdmissionsCount = admissions.Count(a => a.Status == "Admitted");
+        PatientCount = appts.Select(a => a.PatientId).Union(admissions.Select(a => a.PatientId)).Distinct().Count();
+
+        UpcomingAppointments = appts
+            .Where(a => a.Status == "Scheduled" && a.AppointmentDate >= today)
+            .OrderBy(a => a.AppointmentDate)
+            .Take(6)
+            .ToList();
+
+        ActiveAdmissions = admissions
+            .Where(a => a.Status == "Admitted")
+            .OrderByDescending(a => a.AdmissionDate)
+            .Take(5)
+            .ToList();
+
+        // Lab tests for doctor's patients (read-only visibility)
+        var patientIds = appts.Select(a => a.PatientId).Union(admissions.Select(a => a.PatientId)).Distinct().ToList();
+        LabTests = await _db.LabTests
+            .Include(l => l.Patient)
+            .Include(l => l.RequestedByDoctor)
+            .Where(l => (doctorId.HasValue && l.RequestedByDoctorId == doctorId.Value) || patientIds.Contains(l.PatientId))
+            .OrderByDescending(l => l.RequestedAt)
+            .Take(8)
+            .ToListAsync();
+        LabTotalCount = LabTests.Count;
+        LabPendingCount = LabTests.Count(t => t.Status == "Pending");
+        LabInProgressCount = LabTests.Count(t => t.Status == "In Progress");
+        LabCompletedCount = LabTests.Count(t => t.Status == "Completed");
+    }
+
+    private async Task LoadNurseDashboardAsync(DateTime today, DateTime tomorrow)
+    {
+        if (string.IsNullOrWhiteSpace(CurrentDepartmentName))
+            CurrentDepartmentName = "Ward";
+
+        var deptId = CurrentDepartmentId;
+        var apptQuery = _db.Appointments.Include(a => a.Patient).Include(a => a.Doctor).AsQueryable();
+        var admissionQuery = _db.Admissions.Include(a => a.Patient).Include(a => a.Doctor).AsQueryable();
+
+        if (deptId.HasValue)
+        {
+            apptQuery = apptQuery.Where(a => a.Doctor != null && a.Doctor.DepartmentId == deptId.Value);
+            admissionQuery = admissionQuery.Where(a => a.Doctor != null && a.Doctor.DepartmentId == deptId.Value);
+        }
+
+        var appts = await apptQuery.ToListAsync();
+        var admissions = await admissionQuery.ToListAsync();
+
+        ActiveAdmissionsCount = admissions.Count(a => a.Status == "Admitted");
+        ScheduledAppointmentsCount = appts.Count(a => a.Status == "Scheduled");
+        AppointmentsTodayCount = appts.Count(a => a.Status == "Scheduled" && a.AppointmentDate >= today && a.AppointmentDate < tomorrow);
+        PatientCount = appts.Select(a => a.PatientId).Union(admissions.Select(a => a.PatientId)).Distinct().Count();
+
+        UpcomingAppointments = appts
+            .Where(a => a.Status == "Scheduled" && a.AppointmentDate >= today)
+            .OrderBy(a => a.AppointmentDate)
+            .Take(6)
+            .ToList();
+
+        ActiveAdmissions = admissions
+            .Where(a => a.Status == "Admitted")
+            .OrderByDescending(a => a.AdmissionDate)
+            .Take(8)
+            .ToList();
+    }
+
+    private async Task LoadReceptionistDashboardAsync(DateTime today, DateTime tomorrow)
+    {
+        CurrentDepartmentName = string.IsNullOrWhiteSpace(CurrentDepartmentName) ? "Front Desk" : CurrentDepartmentName;
+
+        PatientCount = await _db.Patients.CountAsync();
+        ScheduledAppointmentsCount = await _db.Appointments.CountAsync(a => a.Status == "Scheduled");
+        AppointmentsTodayCount = await _db.Appointments.CountAsync(a => a.AppointmentDate >= today && a.AppointmentDate < tomorrow && a.Status == "Scheduled");
+        ActiveAdmissionsCount = await _db.Admissions.CountAsync(a => a.Status == "Admitted");
+
+        var payments = await _db.Payments.ToListAsync();
+        OutstandingBalance = payments.Sum(p => p.Balance);
+        TotalCollected = payments.Sum(p => p.AmountPaid);
+        PendingBillsCount = payments.Count(p => p.Balance > 0);
+        PaidBillsCount = payments.Count(p => p.Balance <= 0 && p.TotalAmount > 0);
+
+        UpcomingAppointments = await _db.Appointments
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor)
+            .Where(a => a.Status == "Scheduled" && a.AppointmentDate >= today)
+            .OrderBy(a => a.AppointmentDate)
+            .Take(6)
+            .ToListAsync();
+
+        ActiveAdmissions = await _db.Admissions
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor)
+            .Where(a => a.Status == "Admitted")
+            .OrderByDescending(a => a.AdmissionDate)
+            .Take(5)
+            .ToListAsync();
+    }
+
+    private async Task<Doctor?> ResolveCurrentDoctorAsync()
+    {
+        // Best-effort mapping: match logged-in user's full name to a Doctor record.
+        var name = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value;
+        if (string.IsNullOrWhiteSpace(name)) return null;
+
+        var doctor = await _db.Doctors.FirstOrDefaultAsync(d => d.FullName.ToLower() == name.ToLower());
+        if (doctor != null) return doctor;
+
+        // fallback: contains match within department
+        if (CurrentDepartmentId.HasValue)
+        {
+            return await _db.Doctors
+                .Where(d => d.DepartmentId == CurrentDepartmentId.Value && d.FullName.ToLower().Contains(name.ToLower()))
+                .FirstOrDefaultAsync();
+        }
+
+        return null;
     }
 }

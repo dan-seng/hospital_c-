@@ -71,7 +71,10 @@
                 {
                     "Admin" => "bg-primary",
                     "Department Head" => "bg-success",
-                    "Lab Supervisor" => "bg-info",
+                    "Doctor" => "bg-info",
+                    "Nurse" => "bg-warning",
+                    "Lab Technician" => "bg-dark",
+                    "Receptionist" => "bg-secondary",
                     _ => "bg-secondary"
                 };
                 var isCurrent = string.Equals(u.Username, User.Identity?.Name, StringComparison.OrdinalIgnoreCase);

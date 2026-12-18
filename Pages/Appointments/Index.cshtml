@@ -11,10 +11,13 @@
         <p class="hms-page-subtitle">Schedule and track patient visits across doctors and departments.</p>
     </div>
     <div class="hms-page-actions">
-        <a asp-page="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i>
-            <span>Schedule appointment</span>
-        </a>
+        @if (User.IsInRole(HospitalMS.Models.AppRoles.Admin) || User.IsInRole(HospitalMS.Models.AppRoles.Receptionist) || User.IsInRole(HospitalMS.Models.AppRoles.DepartmentHead) || User.IsInRole(HospitalMS.Models.AppRoles.Nurse))
+        {
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Schedule appointment</span>
+            </a>
+        }
     </div>
 </div>
 
