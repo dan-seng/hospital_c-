@@ -112,8 +112,87 @@ public static class DbInitializer
         }
 
         SeedLabTests(db);
+        EnsureRoleDemoData(db);
     }
 
+
+    private static void EnsureRoleDemoData(AppDbContext db)
+    {
+        // Ensure there is representative data for each role's workspace.
+        var patients = db.Patients.ToList();
+        Patient EnsurePatient(string name, DateTime dob, string gender, string phone, string? email, string address, string? blood)
+        {
+            var p = patients.FirstOrDefault(x => x.FullName == name);
+            if (p != null) return p;
+            p = new Patient { FullName = name, DateOfBirth = dob, Gender = gender, Phone = phone, Email = email, Address = address, BloodGroup = blood, CreatedAt = DateTime.UtcNow };
+            db.Patients.Add(p);
+            db.SaveChanges();
+            patients.Add(p);
+            return p;
+        }
+
+        var pAlem = EnsurePatient("Alem Hailu", new DateTime(1988, 6, 2), "Male", "+251 911 700 101", "alem.hailu@example.et", "Arada Sub-City, Woreda 01, Addis Ababa", "O+");
+        var pSara = EnsurePatient("Sara Mekonnen", new DateTime(1994, 2, 18), "Female", "+251 922 700 202", "sara.mekonnen@example.et", "Bole Sub-City, Woreda 04, Addis Ababa", "A-");
+        var pLiya = EnsurePatient("Liya Gebre", new DateTime(2001, 11, 9), "Female", "+251 933 700 303", "liya.gebre@example.et", "Kirkos Sub-City, Woreda 07, Addis Ababa", "B+");
+        var pKidus = EnsurePatient("Kidus Asfaw", new DateTime(2018, 5, 25), "Male", "+251 910 700 404", null, "Yeka Sub-City, Woreda 06, Addis Ababa", "AB-");
+
+        var doctors = db.Doctors.ToList();
+        Doctor? FindDoctor(string name) => doctors.FirstOrDefault(d => d.FullName == name);
+        var drYohannes = FindDoctor("Dr. Yohannes Alemu") ?? doctors.FirstOrDefault();
+        var drSelamawit = FindDoctor("Dr. Selamawit Tadesse") ?? doctors.FirstOrDefault();
+        var drTigist = FindDoctor("Dr. Tigist Haile") ?? doctors.FirstOrDefault();
+        var drDawit = FindDoctor("Dr. Dawit Bekele") ?? doctors.FirstOrDefault();
+
+        // Appointments (gives Doctor/Nurse/Reception/DeptHead workspaces data)
+        if (!db.Appointments.Any(a => a.Reason != null && a.Reason.Contains("Seed:")))
+        {
+            db.Appointments.AddRange(
+                new Appointment { PatientId = pAlem.Id, DoctorId = drYohannes?.Id ?? 0, AppointmentDate = DateTime.Today.AddHours(9), Status = "Scheduled", Reason = "Seed: Hypertension follow-up" },
+                new Appointment { PatientId = pSara.Id, DoctorId = drYohannes?.Id ?? 0, AppointmentDate = DateTime.Today.AddHours(11).AddMinutes(30), Status = "Scheduled", Reason = "Seed: Diabetes review" },
+                new Appointment { PatientId = pLiya.Id, DoctorId = drTigist?.Id ?? drYohannes?.Id ?? 0, AppointmentDate = DateTime.Today.AddDays(1).AddHours(10), Status = "Scheduled", Reason = "Seed: Antenatal check" },
+                new Appointment { PatientId = pKidus.Id, DoctorId = drSelamawit?.Id ?? drYohannes?.Id ?? 0, AppointmentDate = DateTime.Today.AddDays(-1).AddHours(13), Status = "Completed", Reason = "Seed: Pediatric fever consult" },
+                new Appointment { PatientId = pSara.Id, DoctorId = drDawit?.Id ?? drYohannes?.Id ?? 0, AppointmentDate = DateTime.Today.AddDays(-3).AddHours(15), Status = "Cancelled", Reason = "Seed: Pre-op assessment (rescheduled)" }
+            );
+            db.SaveChanges();
+        }
+
+        // Admissions (Doctor/Nurse/DeptHead)
+        if (!db.Admissions.Any(a => a.Diagnosis != null && a.Diagnosis.Contains("Seed:")))
+        {
+            db.Admissions.AddRange(
+                new Admission { PatientId = pAlem.Id, DoctorId = drYohannes?.Id, AdmissionDate = DateTime.Today.AddDays(-2), WardRoom = "Internal Med Ward - Bed 03", Diagnosis = "Seed: Hypertensive urgency observation", Status = "Admitted" },
+                new Admission { PatientId = pLiya.Id, DoctorId = drTigist?.Id, AdmissionDate = DateTime.Today.AddDays(-1), WardRoom = "Maternity Ward - Bed 07", Diagnosis = "Seed: Antenatal monitoring", Status = "Admitted" },
+                new Admission { PatientId = pKidus.Id, DoctorId = drSelamawit?.Id, AdmissionDate = DateTime.Today.AddDays(-5), DischargeDate = DateTime.Today.AddDays(-2), WardRoom = "Pediatrics Ward - Bed 02", Diagnosis = "Seed: Pneumonia recovery", Status = "Discharged" }
+            );
+            db.SaveChanges();
+        }
+
+        // Billing (Receptionist/Admin)
+        if (!db.Payments.Any(p => p.ServiceDescription.Contains("Seed:")))
+        {
+            var alemAdmission = db.Admissions.FirstOrDefault(a => a.PatientId == pAlem.Id && a.Status == "Admitted");
+            var kidusAdmission = db.Admissions.FirstOrDefault(a => a.PatientId == pKidus.Id && a.Status == "Discharged");
+            db.Payments.AddRange(
+                new Payment { PatientId = pAlem.Id, AdmissionId = alemAdmission?.Id, ServiceDescription = "Seed: Inpatient monitoring & labs", TotalAmount = 3200.00m, AmountPaid = 1200.00m, PaymentDate = DateTime.Today },
+                new Payment { PatientId = pSara.Id, AdmissionId = null, ServiceDescription = "Seed: Outpatient consultation", TotalAmount = 500.00m, AmountPaid = 500.00m, PaymentDate = DateTime.Today.AddDays(-1) },
+                new Payment { PatientId = pKidus.Id, AdmissionId = kidusAdmission?.Id, ServiceDescription = "Seed: Pediatric admission package", TotalAmount = 4500.00m, AmountPaid = 3000.00m, PaymentDate = DateTime.Today.AddDays(-2) }
+            );
+            db.SaveChanges();
+        }
+
+        // Extra lab tests (Lab Technician/Doctor)
+        if (!db.LabTests.Any(t => t.Notes != null && t.Notes.Contains("Seed:")))
+        {
+            var yohannesId = drYohannes?.Id;
+            var selamawitId = drSelamawit?.Id;
+            db.LabTests.AddRange(
+                new LabTest { PatientId = pAlem.Id, RequestedByDoctorId = yohannesId, TestName = "Basic Metabolic Panel", Category = "Biochemistry", Status = "Pending", Notes = "Seed: Admission baseline labs", RequestedAt = DateTime.Today },
+                new LabTest { PatientId = pSara.Id, RequestedByDoctorId = yohannesId, TestName = "HbA1c", Category = "Biochemistry", Status = "In Progress", Notes = "Seed: Diabetes monitoring", RequestedAt = DateTime.Today.AddDays(-1) },
+                new LabTest { PatientId = pKidus.Id, RequestedByDoctorId = selamawitId, TestName = "Chest X-Ray", Category = "Imaging", Status = "Completed", ResultSummary = "Seed: No acute infiltrate; resolved", Notes = "Seed: Post-treatment check", RequestedAt = DateTime.Today.AddDays(-3), CompletedAt = DateTime.Today.AddDays(-2) }
+            );
+            db.SaveChanges();
+        }
+    }
     private static void SeedLabTests(AppDbContext db)
     {
         if (db.LabTests.Any()) return;
